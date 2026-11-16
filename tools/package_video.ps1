@@ -64,7 +64,7 @@ if (Get-Command ffprobe -ErrorAction SilentlyContinue) {
 $totalSize = 0
 Get-ChildItem -File | ForEach-Object { $totalSize += $_.Length }
 
-# Write private manifest.json
+# Write private manifest.json strictly in UTF-8 without BOM
 $manifest = @{
     title = [System.IO.Path]::GetFileName($inputFull)
     duration_sec = $durationSec
@@ -72,7 +72,9 @@ $manifest = @{
     key_hex = $keyHex
     created_at = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 }
-$manifest | ConvertTo-Json | Set-Content -Path "manifest.json" -Encoding UTF8
+$manifestJson = $manifest | ConvertTo-Json
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText((Join-Path (Get-Location) "manifest.json"), $manifestJson, $utf8NoBom)
 
 # Remove plaintext key files
 Remove-Item "enc.key", "keyinfo.txt" -Force -ErrorAction SilentlyContinue

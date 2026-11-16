@@ -75,10 +75,13 @@ $admin_pages = [
     'admin/users.php',
     'admin/batches.php',
     'admin/courses.php',
+    'admin/resources.php',
     'admin/lectures.php',
     'admin/lecture_view.php' => ['id' => 1],
     'admin/videos.php',
     'admin/webinars.php',
+    'admin/live_classes.php',
+    'admin/payments.php',
     'admin/enrolments.php',
     'admin/announcements.php',
     'admin/reports.php',
@@ -119,7 +122,9 @@ $student_pages = [
     'student/programs.php',
     'student/watch.php' => ['id' => 1],
     'student/assignments.php',
-    'student/webinars.php'
+    'student/webinars.php',
+    'student/live.php',
+    'student/fees.php'
 ];
 
 echo "\n3. TESTING STUDENT PAGES:\n";

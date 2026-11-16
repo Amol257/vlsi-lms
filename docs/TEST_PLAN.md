@@ -228,3 +228,53 @@ Because automated execution in this environment lacks a running PHP/MySQL server
   ```
 - **Pass Criteria**: Standard ranges return HTTP 206 Partial Content with correct byte bounds; invalid or multipart ranges return HTTP 416 Range Not Satisfiable.
 
+---
+
+### 16. Offline Monthly Fee Gating and Grace Periods
+- **Objective**: Verify that students with expired fees lose access to paid content and live classes while retaining access to free trial lectures.
+- **Status**: **VERIFIED WITH EVIDENCE via CLI Unit Test** (`tests/cli_fee_test.php`)
+- **Steps**:
+  1. Set enrollment `expires_at` to past date beyond grace period (e.g. 5 days ago).
+  2. Log in as student and verify red locked fee banner displays on `/student/index.php`.
+  3. Attempt to stream paid video on `/student/watch.php?id=PAID_ID`: verify redirection to `/student/fees.php`.
+  4. Stream trial video with `is_trial=1`: verify playback operates without restriction.
+  5. Attempt to call `/api/live_join.php?id=CLASS_ID`: verify HTTP 403 response with fee pending error.
+  6. Admin records offline payment on `/admin/payments.php` and extends access: verify student access immediately unlocked.
+- **Pass Criteria**: Expired students are blocked from paid streams and live classes; free lectures remain accessible; admin extension restores access.
+
+---
+
+### 17. Free Trial Lecture Playback
+- **Objective**: Verify that any registered user can watch videos flagged with `is_trial=1`.
+- **Status**: [NOT RUN: Requires live server and browser]
+- **Steps**:
+  1. Log in with a fresh student account with no enrollments.
+  2. Visit `/student/watch.php?id=TRIAL_ID`.
+  3. Verify video player loads HLS stream via `/api/video_playlist.php?id=TRIAL_ID`.
+  4. Verify key is fetched via `/api/video_key.php` and AES-128 decrypts smoothly.
+- **Pass Criteria**: Stream plays without enrollment requirement; watermark displays student email and IP.
+
+---
+
+### 18. Live Class Timed Gating and Google Meet Concealment
+- **Objective**: Verify that Google Meet URLs are never embedded directly in HTML and are only returned via `/api/live_join.php` within the scheduled window.
+- **Status**: [NOT RUN: Requires live server]
+- **Steps**:
+  1. Inspect source of `/student/live.php`: verify no Google Meet URLs appear in the HTML.
+  2. When session is > 10 minutes before start time, click Join: verify HTTP 403 returned with countdown message.
+  3. When session is within [start - 10 min, start + duration + 30 min], click Join: verify HTTP 200 with `meet_url` returned.
+- **Pass Criteria**: Live Meet links are gated strictly by server-side time checks and program enrollment.
+
+---
+
+### 19. HLS Storage Extraction Auto-Healing
+- **Objective**: Verify that video playlist and segment streaming automatically normalizes Windows zip backslash filenames and directory mismatches.
+- **Status**: **VERIFIED WITH EVIDENCE via Unit Test & Maintenance Tool** (`tools/fix_hls_extraction.php`)
+- **Steps**:
+  1. Place test HLS package in `lms_storage/hls/hls_free_lecture_d31b/` with files named `d31b7a2dd5922df913a90b0bf2874e34\index.m3u8`.
+  2. Request `/api/video_playlist.php?id=2`.
+  3. Verify `lms_resolve_hls_file_path()` auto-heals directory into `lms_storage/hls/d31b7a2dd5922df913a90b0bf2874e34/index.m3u8`.
+  4. Verify HTTP 200 returned with valid rewritten M3U8 playlist.
+- **Pass Criteria**: Platform handles Windows extraction artifacts seamlessly with zero 404 stream failures.
+
+

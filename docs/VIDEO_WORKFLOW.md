@@ -83,3 +83,19 @@ The configuration key `video.segments_mode` supports two operating modes:
 - In `php` mode, multiple students watching 6-second segments simultaneously can saturate the PHP worker pool.
 - A load test with 10 simultaneous students is required before running large-scale live cohorts.
 - If worker saturation or HTTP 503/508 errors occur during high concurrency, switch `video.segments_mode` to `static` in `config.local.php`.
+
+---
+
+## Windows Zip Extraction and Hostinger Storage Structure
+
+### Important Rule for Folder Uploads
+When uploading zip archives created on Windows to Linux hosting:
+- Ensure the zip does not store Windows backslashes (`\`) in file paths, which creates flat filenames like `hash\index.m3u8` instead of directory trees.
+- The target structure inside `lms_storage/hls/` must be:
+  `lms_storage/hls/<hls_dir>/index.m3u8`
+  `lms_storage/hls/<hls_dir>/segment_0000.ts`
+- If backslash filenames were extracted, run the self-healing maintenance tool:
+  ```bash
+  php tools/fix_hls_extraction.php
+  ```
+  The streaming API also includes automatic filesystem resolution and auto-healing on request.

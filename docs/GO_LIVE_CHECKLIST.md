@@ -108,14 +108,16 @@ Each verification step must be performed against the live Hostinger environment 
 
 ---
 
-## 9. Webhooks & Payment Processing
+## 9. Offline Payments, Fees & Cron Reminders
 
 | # | Verification Step | Expected Outcome | Result |
 |---|-------------------|------------------|:------:|
-| 9.1 | Offline Payment Tracking | Admin records offline cash/UPI payments and grants monthly access window | `Result: [ ]` |
+| 9.1 | Offline Payment Tracking | Admin records offline cash/UPI payments on `/admin/payments.php` | `Result: [ ]` |
 | 9.2 | Fee Lockout Enforcement | Students with expired fees are restricted from paid videos and live classes | `Result: [ ]` |
-| 9.3 | Enrollment Webhook | `/api/enroll_webhook.php` validates timing-safe shared secret from main website | `Result: [ ]` |
-| 9.4 | Webhook Audit Trail | Accepted and rejected webhook events logged in `audit_log` without secrets | `Result: [ ]` |
+| 9.3 | Fee Reminders Cron | Hostinger Cron Job added: `php /path/to/cron/fee_reminders.php` runs daily | `Result: [ ]` |
+| 9.4 | HLS Storage Verification | Confirm video folders in `lms_storage/hls` match hash and contain no backslash filenames | `Result: [ ]` |
+| 9.5 | Enrollment Webhook | `/api/enroll_webhook.php` validates timing-safe shared secret from main website | `Result: [ ]` |
+| 9.6 | Webhook Audit Trail | Accepted and rejected webhook events logged in `audit_log` without secrets | `Result: [ ]` |
 
 ---
 

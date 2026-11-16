@@ -1,30 +1,18 @@
 /**
- * VLSI LMS : Custom Chrome and Browser Anti-Piracy and Screen-Capture Engine
+ * VLSI LMS : Custom Chrome and Browser Anti-Piracy and Content Protection Engine
  * Protects video lectures against screen recording, capture tools, and DOM tampering.
- * Fully self-contained with prototype integrity sealing and fail-closed state.
+ * Fully self-contained with gentle pause on extended backgrounding and fail-closed state.
  */
 
 (function (window, document) {
   'use strict';
 
-  // 1. Snapshot and Seal Core Native Prototypes to Prevent Monkey-Patching
-  const _origAddEventListener = EventTarget.prototype.addEventListener;
-  const _origRemoveEventListener = EventTarget.prototype.removeEventListener;
+  // 1. Snapshot Core Native Functions
   const _origFetch = window.fetch ? window.fetch.bind(window) : null;
   const _origSendBeacon = navigator.sendBeacon ? navigator.sendBeacon.bind(navigator) : null;
   const _origSetTimeout = window.setTimeout.bind(window);
   const _origClearTimeout = window.clearTimeout.bind(window);
   const _origSetInterval = window.setInterval.bind(window);
-  const _origClearInterval = window.clearInterval.bind(window);
-
-  try {
-    if (Object.freeze) {
-      Object.freeze(EventTarget.prototype);
-      Object.freeze(Document.prototype);
-    }
-  } catch (e) {
-    // Continue in restrictive environments
-  }
 
   // 2. Configuration State
   const config = {
@@ -33,20 +21,16 @@
     clientIp: '',
     csrfToken: '',
     maxViolations: 5,
-    blurGraceMs: 0, // Zero delay blackout when focus is lost
-    heartbeatIntervalMs: 25000
+    hiddenPauseSeconds: 60
   };
 
   let violationCount = 0;
   let isBlackedOut = false;
-  let blurTimer = null;
+  let hiddenTimer = null;
   let videoEl = null;
   let containerEl = null;
   let overlayEl = null;
   let watermarkEl = null;
-  let watermarkCanvas = null;
-  let watermarkCtx = null;
-  let animFrameId = null;
 
   // 3. Dispatch Security Incident Beacon to Backend
   function sendSecurityEvent(type, details) {
@@ -87,14 +71,14 @@
   function triggerBlackout(reason, severity) {
     isBlackedOut = true;
 
-    // Instantly freeze video playback
+    // Freeze video playback
     if (videoEl && !videoEl.paused) {
       try {
         videoEl.pause();
       } catch (e) {}
     }
 
-    // Display pitch-black overlay
+    // Display blackout overlay
     if (overlayEl) {
       overlayEl.style.display = 'flex';
       const reasonEl = overlayEl.querySelector('.sec-reason-text');
@@ -106,7 +90,7 @@
     purgeClipboard();
 
     violationCount++;
-    sendSecurityEvent(severity || 'window_blur', reason);
+    sendSecurityEvent(severity || 'security_warning', reason);
   }
 
   // 6. Restore Playback when Security Conditions Clear
@@ -117,12 +101,7 @@
     }
   }
 
-  // 7. Visual Watermark Handled Cleanly via DOM Overlay
-  function initWatermarkCanvas() {
-    // Left empty: DOM watermark provides clean, non-obtrusive corner placement
-  }
-
-  // 8. Hook Screen Capture and Recording APIs (getDisplayMedia)
+  // 7. Hook Screen Capture and Recording APIs (getDisplayMedia)
   function trapScreenCaptureApis() {
     if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
       navigator.mediaDevices.getDisplayMedia = function () {
@@ -132,7 +111,7 @@
     }
   }
 
-  // 9. Hotkey and Developer Tools Interception (Screenshots Allowed, DevTools Blocked)
+  // 8. Hotkey Interception
   function setupKeyboardGuards() {
     window.addEventListener('keydown', function (e) {
       // Developer Tools shortcuts: F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C, Ctrl+U, Ctrl+S
@@ -140,13 +119,13 @@
           (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'J' || e.key === 'j' || e.key === 'C' || e.key === 'c')) ||
           (e.ctrlKey && (e.key === 'u' || e.key === 'U' || e.key === 's' || e.key === 'S'))) {
         e.preventDefault();
-        triggerBlackout('Developer tools access is disabled.', 'devtools_opened');
+        triggerBlackout('Developer tools shortcuts are disabled.', 'devtools_opened');
         return false;
       }
     }, true);
   }
 
-  // 10. Right-Click Context Menu Prevention (Prevents "Save Video As...")
+  // 9. Right-Click Context Menu Prevention
   function setupContextMenuGuards() {
     if (containerEl) {
       containerEl.addEventListener('contextmenu', function (e) {
@@ -156,12 +135,35 @@
     }
   }
 
-  // 11. Tab Visibility Guards (Gentle pause when switching away, no account blocks)
+  // 10. Focus and Tab Visibility Guards
   function setupFocusGuards() {
+    // Release blackout when window regains focus
+    window.addEventListener('focus', function () {
+      if (isBlackedOut) {
+        releaseBlackout();
+      }
+      if (hiddenTimer) {
+        _origClearTimeout(hiddenTimer);
+        hiddenTimer = null;
+      }
+    });
+
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
-        if (videoEl && !videoEl.paused) {
-          try { videoEl.pause(); } catch (e) {}
+        // Respect hidden_pause_seconds before pausing
+        const delayMs = (config.hiddenPauseSeconds || 60) * 1000;
+        hiddenTimer = _origSetTimeout(function () {
+          if (videoEl && !videoEl.paused) {
+            try { videoEl.pause(); } catch (e) {}
+          }
+        }, delayMs);
+      } else {
+        if (hiddenTimer) {
+          _origClearTimeout(hiddenTimer);
+          hiddenTimer = null;
+        }
+        if (isBlackedOut) {
+          releaseBlackout();
         }
       }
     });
@@ -180,33 +182,7 @@
     });
   }
 
-  // 11. DevTools Detection via Timing Benchmark and Dimension Deltas
-  function setupDevToolsMonitor() {
-    function checkDevToolsDimensions() {
-      const widthThreshold = window.outerWidth - window.innerWidth > 160;
-      const heightThreshold = window.outerHeight - window.innerHeight > 160;
-      if (widthThreshold || heightThreshold) {
-        triggerBlackout('Developer tools dock detected.', 'devtools_opened');
-      }
-    }
-
-    _origSetInterval(checkDevToolsDimensions, 2000);
-
-    // Active timing benchmark trap
-    function debuggerTimingTrap() {
-      const start = performance.now();
-      // Benchmark execution latency
-      (function () {}).constructor('debugger')();
-      const elapsed = performance.now() - start;
-      if (elapsed > 100) {
-        triggerBlackout('Script inspection or debugger detected.', 'debugger_trap');
-      }
-    }
-
-    _origSetInterval(debuggerTimingTrap, 3000);
-  }
-
-  // 12. DOM MutationObserver Tamper Defense
+  // 11. DOM MutationObserver Tamper Defense
   function setupMutationDefense() {
     if (!window.MutationObserver) return;
 
@@ -218,7 +194,7 @@
         if (m.removedNodes && m.removedNodes.length > 0) {
           for (let j = 0; j < m.removedNodes.length; j++) {
             const node = m.removedNodes[j];
-            if (node === overlayEl || node === watermarkCanvas || node === watermarkEl) {
+            if (node === overlayEl || node === watermarkEl) {
               triggerBlackout('Security display component was removed.', 'dom_tampering');
               if (videoEl) videoEl.src = '';
               return;
@@ -229,7 +205,7 @@
         // Check if inline style was altered to hide security components
         if (m.type === 'attributes' && m.attributeName === 'style') {
           const target = m.target;
-          if (target === watermarkCanvas || target === watermarkEl) {
+          if (target === watermarkEl) {
             const style = window.getComputedStyle(target);
             if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) < 0.1) {
               triggerBlackout('Watermark component styling was altered.', 'dom_tampering');
@@ -251,13 +227,14 @@
     }
   }
 
-  // 13. Public Initializer
+  // 12. Public Initializer
   window.VLSI_AntiPiracy = {
     init: function (opts) {
       config.videoId = opts.videoId || 0;
       config.studentEmail = opts.studentEmail || 'Student';
       config.clientIp = opts.clientIp || '';
       config.csrfToken = opts.csrfToken || '';
+      config.hiddenPauseSeconds = opts.hiddenPauseSeconds || 60;
 
       videoEl = document.getElementById(opts.videoElementId || 'lmsVideo');
       containerEl = document.getElementById(opts.containerElementId || 'playerContainer');
@@ -269,15 +246,12 @@
       setupContextMenuGuards();
       setupFocusGuards();
       setupFullscreenGuards();
-      setupDevToolsMonitor();
-      initWatermarkCanvas();
       setupMutationDefense();
     },
+    release: releaseBlackout,
     destroy: function () {
-      if (animFrameId) cancelAnimationFrame(animFrameId);
-      if (blurTimer) _origClearTimeout(blurTimer);
+      if (hiddenTimer) _origClearTimeout(hiddenTimer);
     }
   };
 
 })(window, document);
-
