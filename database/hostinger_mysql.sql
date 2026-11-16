@@ -102,10 +102,11 @@ CREATE TABLE IF NOT EXISTS `videos` (
   `program_id` int(11) NOT NULL,
   `module_id` int(11) DEFAULT NULL,
   `title` varchar(255) NOT NULL,
+  `sort_order` int(11) NOT NULL DEFAULT 0,
   `description` text DEFAULT NULL,
   `is_trial` tinyint(1) NOT NULL DEFAULT 0,
   `status` enum('draft','pending','approved','rejected') NOT NULL DEFAULT 'draft',
-  `uploaded_by` int(11) NOT NULL,
+  `uploaded_by` int(11) DEFAULT NULL,
   `hls_dir` varchar(64) NOT NULL,
   `key_enc` varchar(255) NOT NULL,
   `duration_sec` int(11) NOT NULL DEFAULT 0,
@@ -116,7 +117,7 @@ CREATE TABLE IF NOT EXISTS `videos` (
   KEY `idx_vid_module` (`module_id`),
   KEY `idx_vid_status` (`status`),
   CONSTRAINT `fk_vid_prog` FOREIGN KEY (`program_id`) REFERENCES `programs` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_vid_uploader` FOREIGN KEY (`uploaded_by`) REFERENCES `lms_users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_vid_uploader` FOREIGN KEY (`uploaded_by`) REFERENCES `lms_users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 8. Video Progress Tracking
@@ -245,8 +246,8 @@ CREATE TABLE IF NOT EXISTS `payments` (
   PRIMARY KEY (`id`),
   KEY `idx_pay_user` (`user_id`),
   KEY `idx_pay_prog` (`program_id`),
-  CONSTRAINT `fk_pay_user` FOREIGN KEY (`user_id`) REFERENCES `lms_users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_pay_prog` FOREIGN KEY (`program_id`) REFERENCES `programs` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_pay_user` FOREIGN KEY (`user_id`) REFERENCES `lms_users` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_pay_prog` FOREIGN KEY (`program_id`) REFERENCES `programs` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 15. Security Audit Log

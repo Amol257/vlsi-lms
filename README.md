@@ -38,7 +38,7 @@ A high-performance Learning Management System built for **VLSI Insights** (`lear
    - **Administrators (`/admin/`)**: Manage curriculum modules, batches, student roster, program enrollments, webinars, video library, and security audit logs.
    - **Faculty / Instructors (`/teacher/`)**: Upload recorded lectures, review student lab exercises, and assign grades with feedback.
    - **Students (`/student/`)**: Program catalog, cohort classroom, lecture player with instant resume, lab submissions, and webinar access.
-   - **Payments & Webhooks**: Razorpay order generation, webhook signature verification, and external enrollment webhooks.
+   - **Payments & Access**: Offline fee management (cash, UPI, bank transfer) with monthly cycle access gating, payment claims, receipts, and external enrollment webhooks.
 
 ---
 
@@ -47,7 +47,7 @@ A high-performance Learning Management System built for **VLSI Insights** (`lear
 ```text
 /
 |-- admin/                     # Administrator portal (dashboard, users, webinars, videos, audit, enrollments)
-|-- api/                       # REST endpoints (heartbeat, live_join, checkout, webhooks, video key/playlist)
+|-- api/                       # REST endpoints (heartbeat, live_join, webhooks, video key/playlist)
 |-- assets/                    # Shared styles, scripts, and vendor libraries
 |   |-- app.js                 # Shared UI scripts
 |   |-- heartbeat.js           # Student session concurrency heartbeat client

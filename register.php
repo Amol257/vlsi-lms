@@ -14,17 +14,6 @@ if ($user) {
     exit;
 }
 
-$pdo = get_db();
-$batches = [];
-if ($pdo) {
-    try {
-        $stmt = $pdo->query("SELECT id, code, name FROM lms_batches WHERE status = 'active' ORDER BY id ASC");
-        $batches = $stmt->fetchAll();
-    } catch (PDOException $e) {
-        $batches = [];
-    }
-}
-
 $supabase_url = lms_config('supabase.url');
 $supabase_anon_key = lms_config('supabase.anon_key');
 $google_oauth_enabled = (bool)lms_config('supabase.google_oauth_enabled', true);
@@ -95,15 +84,6 @@ $site_url = lms_config('app.site_url', 'https://learn.vlsiinsights.com');
       <label>Choose Password
         <input type="password" id="passInput" name="password" required placeholder="At least 6 characters">
       </label>
-      <?php if (!empty($batches)): ?>
-        <label>Cohort Program Batch
-          <select id="batchInput" name="batch_id" required>
-            <?php foreach ($batches as $b): ?>
-              <option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> (<?= h($b['name']) ?>)</option>
-            <?php endforeach; ?>
-          </select>
-        </label>
-      <?php endif; ?>
       <button class="btn btn-primary btn-block" type="submit" id="submitBtn" style="margin-top: 8px;">Register Account</button>
     </form>
 
@@ -161,8 +141,6 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
   const name = document.getElementById('nameInput').value.trim();
   const email = document.getElementById('emailInput').value.trim();
   const password = document.getElementById('passInput').value;
-  const batchEl = document.getElementById('batchInput');
-  const batchId = batchEl ? batchEl.value : null;
   const submitBtn = document.getElementById('submitBtn');
 
   if (!name || !email || !password) {
@@ -189,8 +167,7 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
       password: password,
       options: {
         data: {
-          full_name: name,
-          batch_id: batchId
+          full_name: name
         },
         emailRedirectTo: window.location.origin + '/auth/callback.php'
       }
@@ -209,20 +186,22 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
       const res = await fetch('/auth/session.php', {
         method: 'POST',
         body: formData,
-        headers: { 'Accept': 'application/json' }
+        headers: {
+          'Accept': 'application/json'
+        }
       });
 
       const sessionRes = await res.json();
       if (!res.ok) {
-        throw new Error(sessionRes.error || 'Server error setting up session.');
+        throw new Error(sessionRes.error || 'Server rejected session exchange.');
       }
 
       window.location.href = sessionRes.redirect || '/student/index.php';
     } else {
-      // Email confirmation required
+      // Confirmation email dispatched
+      showSuccess('Registration successful! Please check your email inbox to verify your account before logging in.');
       document.getElementById('registerForm').style.display = 'none';
       if (googleBtn) googleBtn.style.display = 'none';
-      showSuccess('Registration successful! A confirmation email has been sent to <b>' + email + '</b>. Please verify your email before signing in.');
     }
 
   } catch (err) {

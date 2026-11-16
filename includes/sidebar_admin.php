@@ -69,4 +69,5 @@ $active_tab = $active_tab ?? 'dashboard';
     </a>
   </div>
 </aside>
+<div class="scrim"></div>
 

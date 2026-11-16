@@ -3,9 +3,15 @@ require_once __DIR__ . '/../db.php';
 $teacher = require_role(['teacher', 'admin']);
 $pdo = get_db();
 
+if (!$pdo) {
+    http_response_code(500);
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Database Error</title><link rel="stylesheet" href="/assets/style.css"></head><body style="padding:40px;text-align:center;"><h2>Database Connection Unavailable</h2><p class="muted">The LMS database is temporarily unreachable. Please contact the system administrator.</p></body></html>';
+    exit;
+}
+
 $lectures = [];
 $total_views = 0;
-if ($pdo) {
+try {
     $stmt = $pdo->prepare("SELECT l.*, b.name as batch_name, s.name as subject_name 
         FROM lms_lectures l 
         JOIN lms_batches b ON l.batch_id = b.id 
@@ -19,14 +25,9 @@ if ($pdo) {
         JOIN lms_lectures l ON p.lecture_id = l.id 
         WHERE l.teacher_id = ? OR ? = 'admin'");
     $stmt->execute([$teacher['id'], $teacher['role']]);
-    $total_views = $stmt->fetchColumn();
-} else {
-    $lectures = [
-        ['title' => 'Lec 01: Advanced Floorplanning & Macro Placement Strategy', 'subject_name' => 'Floorplanning', 'batch_name' => 'PD Weekend', 'duration_seconds' => 3600, 'status' => 'published', 'created_at' => date('Y-m-d')],
-        ['title' => 'Lec 02: Power Mesh IR Drop & Stripe Pitch Calculation', 'subject_name' => 'Power Grid', 'batch_name' => 'PD Weekend', 'duration_seconds' => 4200, 'status' => 'published', 'created_at' => date('Y-m-d', strtotime('-2 days'))],
-        ['title' => 'Lec 03: Clock Tree Synthesis & Inverter Sizing Review', 'subject_name' => 'Clock Tree', 'batch_name' => 'PD Weekend', 'duration_seconds' => 3100, 'status' => 'submitted', 'created_at' => date('Y-m-d', strtotime('-3 hours'))]
-    ];
-    $total_views = 2;
+    $total_views = (int)$stmt->fetchColumn();
+} catch (PDOException $e) {
+    error_log("Teacher lectures query error: " . $e->getMessage());
 }
 
 $published_count = count(array_filter($lectures, function($l) { return $l['status'] === 'published'; }));
@@ -40,14 +41,14 @@ $pending_count   = count(array_filter($lectures, function($l) { return $l['statu
 <title>Instructor Dashboard - VLSI LMS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="/assets/style.css">
 </head>
 <body class="role-teacher">
 <div class="shell">
   <?php 
-$active_tab = 'lectures';
-include __DIR__ . '/../includes/sidebar_teacher.php'; 
-?>
+  $active_tab = 'lectures';
+  include __DIR__ . '/../includes/sidebar_teacher.php'; 
+  ?>
 
   <div class="main">
     <header class="topbar">
@@ -57,7 +58,7 @@ include __DIR__ . '/../includes/sidebar_teacher.php';
         <a href="upload.php" class="btn btn-primary btn-sm">+ Upload New Lecture</a>
         <div class="who">
           <span class="avatar">T</span>
-          <span class="who-name"><?= htmlspecialchars($teacher['name']) ?></span>
+          <span class="who-name"><?= h($teacher['name']) ?></span>
         </div>
       </div>
     </header>
@@ -110,18 +111,22 @@ include __DIR__ . '/../includes/sidebar_teacher.php';
               </tr>
             </thead>
             <tbody>
-              <?php foreach ($lectures as $l): ?>
-                <?php 
-                  $bCls = ($l['status'] === 'published') ? 'badge-green' : (($l['status'] === 'submitted') ? 'badge-amber' : 'badge-grey');
-                ?>
-                <tr>
-                  <td><b><?= htmlspecialchars($l['title']) ?></b></td>
-                  <td><?= htmlspecialchars($l['subject_name']) ?><div class="small muted"><?= htmlspecialchars($l['batch_name']) ?></div></td>
-                  <td class="num"><?= round($l['duration_seconds']/60) ?>m</td>
-                  <td><span class="badge <?= $bCls ?>"><?= strtoupper($l['status']) ?></span></td>
-                  <td class="right small muted"><?= htmlspecialchars(substr($l['created_at'], 0, 10)) ?></td>
-                </tr>
-              <?php endforeach; ?>
+              <?php if (empty($lectures)): ?>
+                <tr><td colspan="5" style="text-align: center; padding: 24px;" class="muted">No lectures uploaded yet.</td></tr>
+              <?php else: ?>
+                <?php foreach ($lectures as $l): ?>
+                  <?php 
+                    $bCls = ($l['status'] === 'published') ? 'badge-green' : (($l['status'] === 'submitted') ? 'badge-amber' : 'badge-grey');
+                  ?>
+                  <tr>
+                    <td><b><?= h($l['title']) ?></b></td>
+                    <td><?= h($l['subject_name']) ?><div class="small muted"><?= h($l['batch_name']) ?></div></td>
+                    <td class="num"><?= round($l['duration_seconds']/60) ?>m</td>
+                    <td><span class="badge <?= $bCls ?>"><?= strtoupper($l['status']) ?></span></td>
+                    <td class="right small muted"><?= h(substr($l['created_at'], 0, 10)) ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              <?php endif; ?>
             </tbody>
           </table>
         </div>
@@ -129,6 +134,6 @@ include __DIR__ . '/../includes/sidebar_teacher.php';
     </main>
   </div>
 </div>
-<script src="../assets/app.js"></script>
+<script src="/assets/app.js"></script>
 </body>
 </html>

@@ -15,22 +15,34 @@ $all_videos = [];
 
 if ($pdo && $video_id <= 0) {
     try {
-        $last_stmt = $pdo->prepare("SELECT video_id FROM video_progress WHERE user_id = ? ORDER BY position_sec DESC LIMIT 1");
-        $last_stmt->execute([$student['id']]);
-        $video_id = (int)$last_stmt->fetchColumn();
-
-        if ($video_id <= 0) {
-            $trial_stmt = $pdo->query("SELECT id FROM videos WHERE status = 'approved' AND is_trial = 1 ORDER BY id ASC LIMIT 1");
-            $video_id = (int)$trial_stmt->fetchColumn();
+        $recent_stmt = $pdo->prepare("SELECT vp.video_id 
+            FROM video_progress vp
+            JOIN videos v ON vp.video_id = v.id
+            WHERE vp.user_id = ? AND v.status = 'approved'
+            ORDER BY vp.updated_at DESC");
+        $recent_stmt->execute([$student['id']]);
+        $candidates = $recent_stmt->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($candidates as $cand_id) {
+            $cand_acc = lms_check_video_access($student, (int)$cand_id, $pdo);
+            if ($cand_acc['allowed']) {
+                $video_id = (int)$cand_id;
+                break;
+            }
         }
 
         if ($video_id <= 0) {
-            $any_stmt = $pdo->query("SELECT id FROM videos WHERE status = 'approved' ORDER BY id ASC LIMIT 1");
+            $trial_stmt = $pdo->query("SELECT id FROM videos WHERE status = 'approved' AND is_trial = 1 ORDER BY sort_order ASC, id ASC LIMIT 1");
+            $video_id = (int)$trial_stmt->fetchColumn();
+        }
+
+        if ($video_id <= 0 && ($student['role'] === 'admin' || $student['role'] === 'teacher')) {
+            $any_stmt = $pdo->query("SELECT id FROM videos WHERE status = 'approved' ORDER BY sort_order ASC, id ASC LIMIT 1");
             $video_id = (int)$any_stmt->fetchColumn();
         }
     } catch (PDOException $e) {}
 }
 
+$access_denied_reason = '';
 if ($pdo && $video_id > 0) {
     // 1. Shared access check: Enforces admin/teacher allowance, video approved status, trial or active enrollment
     $access = lms_check_video_access($student, $video_id, $pdo);
@@ -61,10 +73,10 @@ if ($pdo && $video_id > 0) {
 
             // Curriculum sidebar: Enrolled users see all approved videos; non-enrolled users see only trial previews
             if ($is_enrolled) {
-                $list_stmt = $pdo->prepare("SELECT id, title, duration_sec, is_trial FROM videos WHERE program_id = ? AND status = 'approved' ORDER BY id ASC");
+                $list_stmt = $pdo->prepare("SELECT id, title, duration_sec, is_trial FROM videos WHERE program_id = ? AND status = 'approved' ORDER BY sort_order ASC, id ASC");
                 $list_stmt->execute([$video['program_id']]);
             } else {
-                $list_stmt = $pdo->prepare("SELECT id, title, duration_sec, is_trial FROM videos WHERE program_id = ? AND status = 'approved' AND is_trial = 1 ORDER BY id ASC");
+                $list_stmt = $pdo->prepare("SELECT id, title, duration_sec, is_trial FROM videos WHERE program_id = ? AND status = 'approved' AND is_trial = 1 ORDER BY sort_order ASC, id ASC");
                 $list_stmt->execute([$video['program_id']]);
             }
             $all_videos = $list_stmt->fetchAll();
@@ -73,7 +85,15 @@ if ($pdo && $video_id > 0) {
         } catch (PDOException $e) {
             error_log("Watch page fetch error: " . $e->getMessage());
         }
+    } else {
+        $access_denied_reason = $access['reason'] ?? '';
     }
+}
+
+// Redirect to fees page if denied access due to missing/expired enrollment
+if ($access_denied_reason === 'not_enrolled') {
+    header("Location: /student/fees.php");
+    exit;
 }
 
 // Clean 404 response if video does not exist or access is denied: no demo or fallback data in production paths

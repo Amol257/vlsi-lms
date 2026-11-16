@@ -36,8 +36,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
     exit;
 }
 
+if (!$pdo) {
+    http_response_code(500);
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Database Error</title><link rel="stylesheet" href="/assets/style.css"></head><body style="padding:40px;text-align:center;"><h2>Database Connection Unavailable</h2><p class="muted">The LMS database is temporarily unreachable. Please contact the system administrator.</p></body></html>';
+    exit;
+}
+
 $courses = [];
-if ($pdo) {
+$subjects = [];
+try {
     $courses = $pdo->query("SELECT c.*, 
         (SELECT COUNT(*) FROM lms_subjects WHERE course_id = c.id) as sub_count,
         (SELECT COUNT(*) FROM lms_batches WHERE course_id = c.id) as batch_count
@@ -45,20 +52,8 @@ if ($pdo) {
     
     // Get all subjects
     $subjects = $pdo->query("SELECT * FROM lms_subjects ORDER BY course_id ASC, order_idx ASC")->fetchAll();
-} else {
-    $courses = [
-        ['id' => 1, 'code' => 'PD', 'title' => 'Physical Design & Tapeout', 'duration' => '6 months', 'sub_count' => 3, 'batch_count' => 1],
-        ['id' => 2, 'code' => 'DV', 'title' => 'Design Verification (UVM/SystemVerilog)', 'duration' => '4 months', 'sub_count' => 2, 'batch_count' => 1],
-        ['id' => 3, 'code' => 'STA', 'title' => 'Static Timing Analysis & Signoff', 'duration' => '3 months', 'sub_count' => 1, 'batch_count' => 0]
-    ];
-    $subjects = [
-        ['course_id' => 1, 'name' => 'Floorplanning & Power Grid Synthesis', 'order_idx' => 1],
-        ['course_id' => 1, 'name' => 'Clock Tree Synthesis (CTS) & Skew Optimization', 'order_idx' => 2],
-        ['course_id' => 1, 'name' => 'Routing & Signal Integrity (SI)', 'order_idx' => 3],
-        ['course_id' => 2, 'name' => 'SystemVerilog OOP & Randomization', 'order_idx' => 1],
-        ['course_id' => 2, 'name' => 'UVM Testbench Architecture & Factories', 'order_idx' => 2],
-        ['course_id' => 3, 'name' => 'Timing Paths & Clock Jitter Constraints', 'order_idx' => 1]
-    ];
+} catch (PDOException $e) {
+    error_log("Courses query error: " . $e->getMessage());
 }
 ?>
 <!doctype html>

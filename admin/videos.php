@@ -15,7 +15,7 @@ $quota_bytes = 100 * 1024 * 1024 * 1024; // 100 GB
 $used_gb = round($used_bytes / (1024 * 1024 * 1024), 2);
 $quota_percent = round(($used_bytes / $quota_bytes) * 100, 1);
 
-// Handle Scan & Import from media/incoming
+// Handle POST actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
     require_csrf();
     $action = $_POST['action'] ?? '';
@@ -42,7 +42,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
                     $size = 0;
 
                     if (file_exists($manifest_file)) {
-                        $manifest = json_decode(file_get_contents($manifest_file), true);
+                        $manifest_raw = file_get_contents($manifest_file);
+                        // Strip UTF-8 BOM if present
+                        $manifest_raw = preg_replace('/^\xEF\xBB\xBF/', '', $manifest_raw);
+                        $manifest = json_decode($manifest_raw, true);
                         if (!empty($manifest['key_hex']) && strlen($manifest['key_hex']) === 32 && ctype_xdigit($manifest['key_hex'])) {
                             $raw_key = hex2bin($manifest['key_hex']);
                             $title = $manifest['title'] ?? $title;
@@ -50,7 +53,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
                             $size = (int)($manifest['size_bytes'] ?? 0);
                         }
                     } elseif (file_exists($legacy_info)) {
-                        $info = json_decode(file_get_contents($legacy_info), true);
+                        $info_raw = file_get_contents($legacy_info);
+                        $info_raw = preg_replace('/^\xEF\xBB\xBF/', '', $info_raw);
+                        $info = json_decode($info_raw, true);
                         if (!empty($info['key_hex']) && strlen($info['key_hex']) === 32 && ctype_xdigit($info['key_hex'])) {
                             $raw_key = hex2bin($info['key_hex']);
                             $title = $info['title'] ?? $title;
@@ -74,18 +79,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
                     $target_path = $storage_base . '/' . $hls_dir_name;
 
                     // Move package directory into protected storage
-                    if (rename($pkg_dir, $target_path)) {
+                    if (@rename($pkg_dir, $target_path)) {
                         // Immediately purge manifest and plaintext keys from storage
                         @unlink($target_path . '/manifest.json');
                         @unlink($target_path . '/packaging_info.json');
                         @unlink($target_path . '/enc.key');
                         @unlink($target_path . '/keyinfo.txt');
 
-                        // Default program_id = 1
                         $prog_id = !empty($_POST['program_id']) ? (int)$_POST['program_id'] : 1;
                         $is_trial = !empty($_POST['is_trial']) ? 1 : 0;
 
-                        $ins = $pdo->prepare("INSERT INTO videos (program_id, title, is_trial, status, uploaded_by, hls_dir, key_enc, duration_sec, size_bytes, created_at) VALUES (?, ?, ?, 'approved', ?, ?, ?, ?, ?, NOW())");
+                        $ins = $pdo->prepare("INSERT INTO videos (program_id, title, sort_order, is_trial, status, uploaded_by, hls_dir, key_enc, duration_sec, size_bytes, created_at) VALUES (?, ?, 0, ?, 'approved', ?, ?, ?, ?, ?, NOW())");
                         $ins->execute([$prog_id, $title, $is_trial, $admin['id'], $hls_dir_name, $key_enc, $duration, $size]);
                         $new_vid = (int)$pdo->lastInsertId();
 
@@ -97,6 +101,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
                         ]);
 
                         $imported_count++;
+                    } else {
+                        $import_errors[] = "Package {$item}: Failed to move files to storage. Check folder permissions on lms_storage/hls.";
                     }
                 }
             }
@@ -104,10 +110,76 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
 
         if ($imported_count > 0) {
             $notice = "Successfully scanned and imported {$imported_count} HLS video package(s).";
-        } elseif (!empty($import_errors)) {
+        }
+        if (!empty($import_errors)) {
             $error = implode(' ', $import_errors);
-        } else {
+        } elseif ($imported_count === 0) {
             $notice = "No new packaged videos found in media/incoming/.";
+        }
+    } elseif ($action === 'edit_video') {
+        $vid = (int)($_POST['video_id'] ?? 0);
+        $title = trim($_POST['title'] ?? '');
+        $description = trim($_POST['description'] ?? '');
+        $sort_order = (int)($_POST['sort_order'] ?? 0);
+        $prog_id = (int)($_POST['program_id'] ?? 1);
+        $status = $_POST['status'] ?? 'pending';
+        $is_trial = !empty($_POST['is_trial']) ? 1 : 0;
+
+        if ($vid <= 0 || empty($title)) {
+            $error = 'Video ID and title are required.';
+        } elseif (!in_array($status, ['draft', 'pending', 'approved', 'rejected'], true)) {
+            $error = 'Invalid status selected.';
+        } else {
+            try {
+                $upd = $pdo->prepare("UPDATE videos SET title = ?, description = ?, sort_order = ?, program_id = ?, status = ?, is_trial = ? WHERE id = ?");
+                $upd->execute([$title, $description, $sort_order, $prog_id, $status, $is_trial, $vid]);
+                lms_audit_log($admin['id'], 'edit_video', 'videos', $vid, [
+                    'title' => $title,
+                    'sort_order' => $sort_order,
+                    'status' => $status,
+                    'is_trial' => $is_trial
+                ]);
+                $notice = "Video #{$vid} updated successfully.";
+            } catch (PDOException $e) {
+                $error = 'Failed to update video: ' . $e->getMessage();
+            }
+        }
+    } elseif ($action === 'delete_video') {
+        $vid = (int)($_POST['video_id'] ?? 0);
+        if ($vid <= 0) {
+            $error = 'Invalid video ID.';
+        } else {
+            try {
+                $stmt = $pdo->prepare("SELECT id, title, hls_dir FROM videos WHERE id = ? LIMIT 1");
+                $stmt->execute([$vid]);
+                $video_row = $stmt->fetch();
+
+                if ($video_row) {
+                    $hls_dir = $video_row['hls_dir'];
+                    $storage_base = lms_get_video_storage_dir();
+                    $full_hls_path = $storage_base . '/' . $hls_dir;
+
+                    // Remove DB record (cascades video_progress)
+                    $del_stmt = $pdo->prepare("DELETE FROM videos WHERE id = ?");
+                    $del_stmt->execute([$vid]);
+
+                    // Remove physical directory from disk
+                    if (!empty($hls_dir) && is_dir($full_hls_path)) {
+                        lms_delete_directory_recursive($full_hls_path);
+                    }
+
+                    lms_audit_log($admin['id'], 'delete_video', 'videos', $vid, [
+                        'title' => $video_row['title'],
+                        'hls_dir' => $hls_dir
+                    ]);
+
+                    $notice = "Video '{$video_row['title']}' and its HLS files were deleted successfully.";
+                } else {
+                    $error = 'Video not found.';
+                }
+            } catch (PDOException $e) {
+                $error = 'Failed to delete video: ' . $e->getMessage();
+            }
         }
     } elseif ($action === 'update_status') {
         $vid = (int)($_POST['video_id'] ?? 0);
@@ -138,7 +210,7 @@ if ($pdo) {
     } catch (PDOException $e) {}
 }
 
-// Fetch videos
+// Fetch videos sorted by curriculum sort_order, then id
 $videos = [];
 if ($pdo) {
     try {
@@ -146,7 +218,7 @@ if ($pdo) {
             FROM videos v 
             LEFT JOIN programs p ON v.program_id = p.id 
             LEFT JOIN lms_users u ON v.uploaded_by = u.id 
-            ORDER BY v.id DESC");
+            ORDER BY v.sort_order ASC, v.id ASC");
         $videos = $stmt->fetchAll();
     } catch (PDOException $e) {
         error_log("Videos load error: " . $e->getMessage());
@@ -162,13 +234,91 @@ if ($pdo) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/assets/style.css">
+<style>
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-overlay.open {
+  display: flex;
+}
+.modal-dialog {
+  background: #ffffff;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 520px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.modal-head h3 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--ink);
+}
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+}
+.modal-body {
+  padding: 20px;
+}
+.modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  background: #f8fafc;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 12px 12px;
+}
+.form-row {
+  margin-bottom: 14px;
+}
+.form-row label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.form-row input[type="text"],
+.form-row input[type="number"],
+.form-row select,
+.form-row textarea {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--ink);
+  box-sizing: border-box;
+}
+</style>
 </head>
 <body class="role-admin">
 <div class="shell">
   <?php 
-$active_tab = 'videos';
-include __DIR__ . '/../includes/sidebar_admin.php'; 
-?>
+  $active_tab = 'videos';
+  include __DIR__ . '/../includes/sidebar_admin.php'; 
+  ?>
 
   <div class="main">
     <header class="topbar">
@@ -180,6 +330,12 @@ include __DIR__ . '/../includes/sidebar_admin.php';
       <?php if (!empty($notice)): ?>
         <div style="background: #ecfdf5; color: #047857; padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;">
           <?= h($notice) ?>
+        </div>
+      <?php endif; ?>
+
+      <?php if (!empty($error)): ?>
+        <div style="background: var(--red-soft); color: var(--red); padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;">
+          <?= h($error) ?>
         </div>
       <?php endif; ?>
 
@@ -232,6 +388,7 @@ include __DIR__ . '/../includes/sidebar_admin.php';
           <table>
             <thead>
               <tr>
+                <th style="width: 60px;">Order</th>
                 <th>Video Title</th>
                 <th>Program</th>
                 <th>Duration</th>
@@ -242,10 +399,11 @@ include __DIR__ . '/../includes/sidebar_admin.php';
             </thead>
             <tbody>
               <?php if (empty($videos)): ?>
-                <tr><td colspan="6" style="text-align: center; color: var(--muted); padding: 24px;">No videos uploaded yet.</td></tr>
+                <tr><td colspan="7" style="text-align: center; color: var(--muted); padding: 24px;">No videos uploaded yet.</td></tr>
               <?php else: ?>
                 <?php foreach ($videos as $v): ?>
                   <tr>
+                    <td><span class="badge badge-grey"><?= (int)$v['sort_order'] ?></span></td>
                     <td>
                       <b><?= h($v['title']) ?></b>
                       <?php if (!empty($v['is_trial'])): ?>
@@ -262,25 +420,19 @@ include __DIR__ . '/../includes/sidebar_admin.php';
                       </span>
                     </td>
                     <td class="right" style="white-space: nowrap;">
-                      <a href="/student/watch.php?id=<?= (int)$v['id'] ?>" class="btn btn-sm btn-outline" target="_blank" style="margin-right: 6px;">Preview</a>
-                      <form method="post" style="display: inline-block; margin-right: 6px;">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="action" value="toggle_trial">
-                        <input type="hidden" name="video_id" value="<?= (int)$v['id'] ?>">
-                        <input type="hidden" name="is_trial" value="<?= !empty($v['is_trial']) ? '0' : '1' ?>">
-                        <button type="submit" class="btn btn-sm btn-outline"><?= !empty($v['is_trial']) ? 'Unmark Free' : 'Mark Free' ?></button>
-                      </form>
-                      <form method="post" style="display: inline-block;">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="action" value="update_status">
-                        <input type="hidden" name="video_id" value="<?= (int)$v['id'] ?>">
-                        <select name="status" onchange="this.form.submit()" style="padding: 4px 8px; font-size: 12px; border-radius: 6px;">
-                          <option value="draft" <?= $v['status'] === 'draft' ? 'selected' : '' ?>>Draft</option>
-                          <option value="pending" <?= $v['status'] === 'pending' ? 'selected' : '' ?>>Pending</option>
-                          <option value="approved" <?= $v['status'] === 'approved' ? 'selected' : '' ?>>Approved</option>
-                          <option value="rejected" <?= $v['status'] === 'rejected' ? 'selected' : '' ?>>Rejected</option>
-                        </select>
-                      </form>
+                      <a href="/student/watch.php?id=<?= (int)$v['id'] ?>" class="btn btn-sm btn-outline" target="_blank" style="margin-right: 4px;">Preview</a>
+                      <button type="button" class="btn btn-sm btn-outline btn-edit-vid" 
+                        data-id="<?= (int)$v['id'] ?>"
+                        data-title="<?= h($v['title']) ?>"
+                        data-desc="<?= h($v['description'] ?? '') ?>"
+                        data-order="<?= (int)$v['sort_order'] ?>"
+                        data-program="<?= (int)$v['program_id'] ?>"
+                        data-status="<?= h($v['status']) ?>"
+                        data-trial="<?= !empty($v['is_trial']) ? '1' : '0' ?>"
+                        style="margin-right: 4px;">Edit</button>
+                      <button type="button" class="btn btn-sm btn-danger btn-del-vid"
+                        data-id="<?= (int)$v['id'] ?>"
+                        data-title="<?= h($v['title']) ?>">Delete</button>
                     </td>
                   </tr>
                 <?php endforeach; ?>
@@ -292,6 +444,125 @@ include __DIR__ . '/../includes/sidebar_admin.php';
     </main>
   </div>
 </div>
+
+<!-- EDIT VIDEO MODAL -->
+<div id="editVideoModal" class="modal-overlay">
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <h3>Edit Video Metadata</h3>
+      <button type="button" class="modal-close" data-close-modal="editVideoModal">&times;</button>
+    </div>
+    <form method="post" action="videos.php">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="edit_video">
+      <input type="hidden" name="video_id" id="editVidId" value="">
+      <div class="modal-body">
+        <div class="form-row">
+          <label>Video Title *</label>
+          <input type="text" name="title" id="editVidTitle" required>
+        </div>
+        <div class="form-row">
+          <label>Curriculum Sort Order (Low to High)</label>
+          <input type="number" name="sort_order" id="editVidOrder" value="0">
+        </div>
+        <div class="form-row">
+          <label>Program</label>
+          <select name="program_id" id="editVidProgram">
+            <?php foreach ($programs as $p): ?>
+              <option value="<?= (int)$p['id'] ?>"><?= h($p['title']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Description</label>
+          <textarea name="description" id="editVidDesc" rows="3"></textarea>
+        </div>
+        <div class="form-row">
+          <label>Status</label>
+          <select name="status" id="editVidStatus">
+            <option value="draft">Draft</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" name="is_trial" id="editVidTrial" value="1">
+            <span>Free Lecture (Publicly streamable to registered students)</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-sm" data-close-modal="editVideoModal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- DELETE VIDEO CONFIRM MODAL -->
+<div id="deleteVideoModal" class="modal-overlay">
+  <div class="modal-dialog" style="max-width: 440px;">
+    <div class="modal-head">
+      <h3 style="color: #b91c1c;">Confirm Deletion</h3>
+      <button type="button" class="modal-close" data-close-modal="deleteVideoModal">&times;</button>
+    </div>
+    <form method="post" action="videos.php">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="delete_video">
+      <input type="hidden" name="video_id" id="delVidId" value="">
+      <div class="modal-body">
+        <p style="margin-bottom: 12px; line-height: 1.5;">
+          Are you sure you want to permanently delete <b id="delVidTitle"></b>?
+        </p>
+        <p class="small muted" style="margin: 0; line-height: 1.5;">
+          This will remove the database record and permanently delete the encrypted HLS files from server storage.
+        </p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-sm" data-close-modal="deleteVideoModal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-danger">Yes, Delete Video</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script src="/assets/app.js"></script>
+<script>
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('open');
+}
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add('open');
+}
+
+document.querySelectorAll('[data-close-modal]').forEach(btn => {
+  btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+});
+
+document.querySelectorAll('.btn-edit-vid').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('editVidId').value = btn.dataset.id;
+    document.getElementById('editVidTitle').value = btn.dataset.title;
+    document.getElementById('editVidDesc').value = btn.dataset.desc;
+    document.getElementById('editVidOrder').value = btn.dataset.order;
+    document.getElementById('editVidProgram').value = btn.dataset.program;
+    document.getElementById('editVidStatus').value = btn.dataset.status;
+    document.getElementById('editVidTrial').checked = btn.dataset.trial === '1';
+    openModal('editVideoModal');
+  });
+});
+
+document.querySelectorAll('.btn-del-vid').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('delVidId').value = btn.dataset.id;
+    document.getElementById('delVidTitle').textContent = btn.dataset.title;
+    openModal('deleteVideoModal');
+  });
+});
+</script>
 </body>
 </html>

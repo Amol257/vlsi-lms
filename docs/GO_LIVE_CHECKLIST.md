@@ -112,8 +112,8 @@ Each verification step must be performed against the live Hostinger environment 
 
 | # | Verification Step | Expected Outcome | Result |
 |---|-------------------|------------------|:------:|
-| 9.1 | Razorpay Webhook Signature | `/api/razorpay_webhook.php` validates HMAC-SHA256 signature with secret | `Result: [ ]` |
-| 9.2 | Replay Protection | Duplicate webhook events processed idempotently without multiple enrollments | `Result: [ ]` |
+| 9.1 | Offline Payment Tracking | Admin records offline cash/UPI payments and grants monthly access window | `Result: [ ]` |
+| 9.2 | Fee Lockout Enforcement | Students with expired fees are restricted from paid videos and live classes | `Result: [ ]` |
 | 9.3 | Enrollment Webhook | `/api/enroll_webhook.php` validates timing-safe shared secret from main website | `Result: [ ]` |
 | 9.4 | Webhook Audit Trail | Accepted and rejected webhook events logged in `audit_log` without secrets | `Result: [ ]` |
 

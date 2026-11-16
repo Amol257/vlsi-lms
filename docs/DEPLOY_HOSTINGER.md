@@ -65,7 +65,7 @@ Hostinger shared hosting uses the standard directory hierarchy:
 3. Record these credentials for your configuration.
 4. Open **phpMyAdmin** for this database.
 5. In the **SQL** tab, paste the entire contents of `database/hostinger_mysql.sql` and execute.
-6. Verify that all tables (`lms_users`, `programs`, `enrollments`, `videos`, `live_sessions`, `lms_active_session`, `rate_limits`, `audit_log`, etc.) are created.
+6. Verify that all 23 tables (`lms_users`, `programs`, `enrollments`, `videos`, `live_sessions`, `lms_active_session`, `rate_limits`, `audit_log`, etc.) are created.
 
 ---
 
@@ -103,11 +103,13 @@ return [
         'trusted_proxies' => [], // Populated after checking diagnostics
         'server_transcode' => false,
     ],
-    'razorpay' => [
-        'enabled' => false,
-        'key_id' => 'rzp_live_placeholder',
-        'key_secret' => 'placeholder_secret',
-        'webhook_secret' => 'placeholder_webhook_secret'
+    'fees' => [
+        'cycle_days' => 30,
+        'grace_days' => 3,
+        'payment_instructions' => '',
+        'upi_id' => '',
+        'support_whatsapp' => '',
+        'support_email' => ''
     ],
     'enrollment' => [
         'webhook_secret' => '<STRONG_RANDOM_SECRET_SHARED_WITH_MAIN_SITE>'

@@ -341,3 +341,29 @@ function lms_get_video_storage_usage(): array {
     @file_put_contents($cache_file, json_encode($result), LOCK_EX);
     return $result;
 }
+
+/**
+ * Recursively delete a directory and all contained files.
+ * Used for purging deleted HLS video segment trees safely.
+ */
+function lms_delete_directory_recursive(string $dir): bool {
+    if (!is_dir($dir)) {
+        return false;
+    }
+    $items = scandir($dir);
+    if ($items === false) {
+        return false;
+    }
+    foreach ($items as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+        $path = $dir . DIRECTORY_SEPARATOR . $item;
+        if (is_dir($path)) {
+            lms_delete_directory_recursive($path);
+        } else {
+            @unlink($path);
+        }
+    }
+    return @rmdir($dir);
+}

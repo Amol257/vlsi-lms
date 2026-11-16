@@ -42,7 +42,26 @@ const CSRF_TOKEN = <?= json_encode(csrf_token()) ?>;
 
 const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// Check if this is a password recovery flow
+const urlParams = new URLSearchParams(window.location.search);
+const isRecoveryParam = urlParams.get('type') === 'recovery';
+const isRecoveryHash = window.location.hash.includes('type=recovery');
+
+if (isRecoveryParam || isRecoveryHash) {
+  window.location.href = '/auth/reset.php' + window.location.hash;
+}
+
+client.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    window.location.href = '/auth/reset.php' + window.location.hash;
+  }
+});
+
 async function handleAuthCallback() {
+  if (isRecoveryParam || isRecoveryHash) {
+    return;
+  }
+
   const statusTitle = document.getElementById('statusTitle');
   const statusMsg = document.getElementById('statusMsg');
   const spinner = document.getElementById('spinner');

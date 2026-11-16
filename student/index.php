@@ -3,74 +3,51 @@ require_once __DIR__ . '/../db.php';
 $student = require_role(['student', 'admin', 'teacher']);
 $pdo = get_db();
 
-$batch = null;
-$course = null;
-$continue_lec = null;
-$announcements = [];
+if (!$pdo) {
+    http_response_code(500);
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Database Error</title><link rel="stylesheet" href="/assets/style.css"></head><body style="padding:40px;text-align:center;"><h2>Database Connection Unavailable</h2><p class="muted">The LMS database is temporarily unreachable. Please contact the system administrator.</p></body></html>';
+    exit;
+}
+
+$continue_video = null;
+$enrolled_programs = [];
 $free_lectures = [];
-$lectures_count = 0;
+$announcements = [];
 
-if ($pdo) {
-    // Student batch
-    $bid = $student['batch_id'] ?? 1;
-    $stmt = $pdo->prepare("SELECT b.*, c.title as course_title, c.code as course_code 
-        FROM lms_batches b 
-        JOIN lms_courses c ON b.course_id = c.id 
-        WHERE b.id = ?");
-    $stmt->execute([$bid]);
-    $batch = $stmt->fetch();
+try {
+    // 1. Fetch real active or recently expired enrollments
+    $enr_stmt = $pdo->prepare("SELECT e.*, p.title as program_title, p.slug as program_slug, p.description as program_desc,
+        (SELECT COUNT(*) FROM videos v WHERE v.program_id = p.id AND v.status = 'approved') as approved_videos_count
+        FROM enrollments e
+        JOIN programs p ON e.program_id = p.id
+        WHERE e.user_id = ? AND e.status = 'active'
+        ORDER BY e.created_at DESC");
+    $enr_stmt->execute([$student['id']]);
+    $enrolled_programs = $enr_stmt->fetchAll();
 
-    if ($batch) {
-        $lec_stmt = $pdo->prepare("SELECT COUNT(*) FROM lms_lectures WHERE batch_id = ? AND status = 'published'");
-        $lec_stmt->execute([$batch['id']]);
-        $lectures_count = (int)$lec_stmt->fetchColumn();
-    }
+    // 2. Fetch most recent unfinished video from video_progress
+    $prog_stmt = $pdo->prepare("SELECT vp.*, v.title as video_title, v.duration_sec, p.title as program_title
+        FROM video_progress vp
+        JOIN videos v ON vp.video_id = v.id
+        JOIN programs p ON v.program_id = p.id
+        WHERE vp.user_id = ? AND vp.completed = 0 AND v.status = 'approved'
+        ORDER BY vp.updated_at DESC LIMIT 1");
+    $prog_stmt->execute([$student['id']]);
+    $continue_video = $prog_stmt->fetch();
 
-    // Continue Watching lecture
-    $stmt = $pdo->prepare("SELECT p.*, l.title as lecture_title, l.teacher_name 
-        FROM lms_progress p 
-        JOIN lms_lectures l ON p.lecture_id = l.id 
-        WHERE p.user_id = ? AND p.is_completed = 0 
-        ORDER BY p.last_viewed_at DESC LIMIT 1");
-    $stmt->execute([$student['id']]);
-    $continue_lec = $stmt->fetch();
+    // 3. Approved Free Preview Lectures (AES-128 HLS)
+    $fl_stmt = $pdo->query("SELECT v.id, v.title, v.description, v.duration_sec, p.title AS program_title
+        FROM videos v
+        JOIN programs p ON v.program_id = p.id
+        WHERE v.is_trial = 1 AND v.status = 'approved'
+        ORDER BY v.sort_order ASC, v.id ASC");
+    $free_lectures = $fl_stmt->fetchAll();
 
-    // Announcements
-    $stmt = $pdo->prepare("SELECT * FROM lms_announcements WHERE batch_id = ? OR batch_id IS NULL ORDER BY id DESC LIMIT 5");
-    $stmt->execute([$bid]);
-    $announcements = $stmt->fetchAll();
-
-    // Approved Free Preview Lectures (AES-128 HLS + DRM-alternative protected)
-    try {
-        $fl_stmt = $pdo->query("SELECT v.id, v.title, v.description, v.duration_sec, p.title AS program_title
-            FROM videos v
-            JOIN programs p ON v.program_id = p.id
-            WHERE v.is_trial = 1 AND v.status = 'approved'
-            ORDER BY v.id DESC");
-        $free_lectures = $fl_stmt->fetchAll();
-    } catch (PDOException $e) {
-        error_log("Free lectures fetch error: " . $e->getMessage());
-    }
-} else {
-    $batch = [
-        'id' => 1,
-        'code' => 'PD-NOV-2026-WKND',
-        'name' => 'PD Weekend Batch (Nov 2026)',
-        'course_title' => 'Physical Design & Tapeout',
-        'course_code' => 'PD',
-        'schedule' => 'Sat/Sun 10 AM - 1 PM IST'
-    ];
-    $lectures_count = 2;
-    $continue_lec = [
-        'lecture_id' => 1,
-        'lecture_title' => 'Lec 01: Advanced Floorplanning & Macro Placement Strategy',
-        'teacher_name' => 'Sanjay Deshmukh',
-        'percent_watched' => 79,
-        'position_seconds' => 2850
-    ];
-    $announcements = [
-        ['title' => 'Live Lab Session this Saturday 11 AM IST', 'content' => 'We will be debugging signoff timing violations on the 28nm RISC-V SoC core. Please have QuestaSim or EDA Playground open.', 'created_at' => date('Y-m-d')]
-    ];
+    // 4. Notifications or global announcements
+    $ann_stmt = $pdo->query("SELECT * FROM notifications WHERE (user_id = {$student['id']} OR user_id IS NULL) ORDER BY id DESC LIMIT 5");
+    $announcements = $ann_stmt->fetchAll();
+} catch (PDOException $e) {
+    error_log("Student dashboard fetch error: " . $e->getMessage());
 }
 ?>
 <!doctype html>
@@ -100,88 +77,122 @@ if ($pdo) {
           <span class="small muted">Student Portal</span>
         </div>
         <div>
-          <span class="badge badge-green">Enrolled Cohort</span>
+          <?php if (!empty($enrolled_programs)): ?>
+            <span class="badge badge-green">Enrolled Student</span>
+          <?php else: ?>
+            <span class="badge badge-grey">Free Preview Access</span>
+          <?php endif; ?>
         </div>
       </div>
     </header>
 
     <main class="content">
       <!-- RESUME WATCHING HERO -->
-      <?php if ($continue_lec): ?>
+      <?php if ($continue_video): ?>
+        <?php 
+          $dur = (int)$continue_video['duration_sec'];
+          $pos = (int)$continue_video['position_sec'];
+          $pct = $dur > 0 ? min(100, round(($pos / $dur) * 100)) : 0;
+        ?>
         <section class="card resume-hero" style="margin-bottom: 24px; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #fff; padding: 24px; border-radius: 12px;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
             <div style="max-width: 600px;">
               <span class="badge" style="background: rgba(255,255,255,0.15); color: #fff; margin-bottom: 8px;">Continue Watching</span>
-              <h2 style="color: #fff; margin: 4px 0 8px 0; font-size: 20px;"><?= h($continue_lec['lecture_title']) ?></h2>
-              <p style="color: #94a3b8; margin: 0; font-size: 14px;">Instructor: <?= h($continue_lec['teacher_name']) ?> | Resume at <?= gmdate("i:s", $continue_lec['position_seconds']) ?></p>
+              <h2 style="color: #fff; margin: 4px 0 8px 0; font-size: 20px;"><?= h($continue_video['video_title']) ?></h2>
+              <p style="color: #94a3b8; margin: 0; font-size: 14px;"><?= h($continue_video['program_title']) ?> | Resume at <?= gmdate("i:s", $pos) ?></p>
             </div>
             <div style="min-width: 180px;">
-              <span>Watched <?= (int)$continue_lec['percent_watched'] ?>%</span>
+              <span>Watched <?= $pct ?>%</span>
               <div class="progress-bar-wrap" style="margin-top: 8px; height: 8px; background: rgba(255,255,255,0.2); border-radius: 4px; overflow: hidden;">
-                <div class="fill" style="width: <?= (int)$continue_lec['percent_watched'] ?>%; background: #38bdf8; height: 100%;"></div>
+                <div class="fill" style="width: <?= $pct ?>%; background: #38bdf8; height: 100%;"></div>
               </div>
-              <a href="/student/player.php?lecture=<?= (int)$continue_lec['lecture_id'] ?>" class="btn btn-primary btn-sm" style="margin-top: 10px; display: inline-block;">Resume Watching</a>
+              <a href="/student/watch.php?id=<?= (int)$continue_video['video_id'] ?>" class="btn btn-primary btn-sm" style="margin-top: 10px; display: inline-block;">Resume Watching</a>
             </div>
           </div>
         </section>
       <?php endif; ?>
 
-      <!-- ENROLLED COHORTS -->
-      <h2>My Enrolled Program Cohort</h2>
-      <div class="grid-2" style="margin-bottom: 24px;">
-        <div class="card class-card">
-          <div class="card-head">
-            <span class="badge badge-green">Enrolled &amp; Active</span>
-            <span class="badge badge-grey"><?= h($batch['course_code'] ?? 'PD') ?></span>
-          </div>
-          <h3><?= h($batch['course_title'] ?? 'Physical Design') ?></h3>
-          <p class="muted small"><?= h($batch['name'] ?? 'Cohort') ?></p>
-          <div class="mini-stats">
-            <span>📅 <?= h($batch['schedule'] ?? 'Sat/Sun 10 AM - 1 PM IST') ?></span>
-            <span>🎥 <?= $lectures_count ?> Recorded Lectures</span>
-          </div>
-          <div style="margin-top: 10px;">
-            <a href="/student/player.php" class="btn btn-primary btn-block">Enter Classroom &amp; Lectures</a>
-          </div>
+      <!-- ENROLLED PROGRAMS -->
+      <h2>My Enrolled Programs</h2>
+      <?php if (empty($enrolled_programs)): ?>
+        <div class="card" style="padding: 24px; margin-bottom: 24px; text-align: center;">
+          <p class="muted" style="margin: 0 0 12px 0;">You are not currently enrolled in any paid training programs.</p>
+          <a href="/student/programs.php" class="btn btn-primary btn-sm">Explore VLSI Programs</a>
         </div>
-      </div>
+      <?php else: ?>
+        <div class="grid-2" style="margin-bottom: 24px;">
+          <?php foreach ($enrolled_programs as $enr): ?>
+            <?php 
+              $is_expired = false;
+              if (!empty($enr['expires_at']) && strtotime($enr['expires_at']) < time()) {
+                  $is_expired = true;
+              }
+            ?>
+            <div class="card class-card">
+              <div class="card-head">
+                <span class="badge <?= $is_expired ? 'badge-amber' : 'badge-green' ?>">
+                  <?= $is_expired ? 'Renewal Due' : 'Active Enrollment' ?>
+                </span>
+                <span class="badge badge-grey"><?= h($enr['program_slug']) ?></span>
+              </div>
+              <h3><?= h($enr['program_title']) ?></h3>
+              <p class="muted small"><?= h($enr['program_desc'] ?? '') ?></p>
+              <div class="mini-stats" style="margin-top: 8px;">
+                <span>🎥 <?= (int)$enr['approved_videos_count'] ?> Recorded Lectures</span>
+                <?php if (!empty($enr['expires_at'])): ?>
+                  <span>📅 Valid until: <?= h(substr($enr['expires_at'], 0, 10)) ?></span>
+                <?php endif; ?>
+              </div>
+              <div style="margin-top: 14px;">
+                <?php if ($is_expired): ?>
+                  <a href="/student/fees.php?program=<?= (int)$enr['program_id'] ?>" class="btn btn-outline btn-block" style="border-color: #d97706; color: #b45309;">Renew Fee Access</a>
+                <?php else: ?>
+                  <a href="/student/watch.php" class="btn btn-primary btn-block">Watch Program Lectures</a>
+                <?php endif; ?>
+              </div>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
 
       <!-- FREE LECTURES (PROTECTED STREAM) -->
       <?php if (!empty($free_lectures)): ?>
-      <h2>Free Lectures (Protected Preview)</h2>
-      <div class="grid-2" style="margin-bottom: 24px;">
-        <?php foreach ($free_lectures as $fl): ?>
-          <div class="card class-card">
-            <div class="card-head">
-              <span class="badge badge-blue">Free Lecture</span>
-              <span class="badge badge-grey"><?= round(((int)$fl['duration_sec']) / 60) ?>m</span>
+        <h2>Free Lectures (Protected Preview)</h2>
+        <div class="grid-2" style="margin-bottom: 24px;">
+          <?php foreach ($free_lectures as $fl): ?>
+            <div class="card class-card">
+              <div class="card-head">
+                <span class="badge badge-blue">Free Lecture</span>
+                <span class="badge badge-grey"><?= round(((int)$fl['duration_sec']) / 60) ?>m</span>
+              </div>
+              <h3><?= h($fl['title']) ?></h3>
+              <p class="muted small"><?= h($fl['program_title']) ?></p>
+              <?php if (!empty($fl['description'])): ?>
+                <p class="small" style="color: var(--ink-2); margin: 8px 0 12px 0; line-height: 1.5;"><?= h($fl['description']) ?></p>
+              <?php endif; ?>
+              <div style="margin-top: 10px;">
+                <a href="/student/watch.php?id=<?= (int)$fl['id'] ?>" class="btn btn-primary btn-block">Watch Free Lecture</a>
+              </div>
             </div>
-            <h3><?= h($fl['title']) ?></h3>
-            <p class="muted small"><?= h($fl['program_title']) ?></p>
-            <?php if (!empty($fl['description'])): ?>
-              <p class="small" style="color: var(--ink-2); margin: 8px 0 12px 0; line-height: 1.5;"><?= h($fl['description']) ?></p>
-            <?php endif; ?>
-            <div style="margin-top: 10px;">
-              <a href="/student/watch.php?id=<?= (int)$fl['id'] ?>" class="btn btn-primary btn-block">Watch Free Lecture</a>
-            </div>
-          </div>
-        <?php endforeach; ?>
-      </div>
+          <?php endforeach; ?>
+        </div>
       <?php endif; ?>
 
-      <!-- ANNOUNCEMENTS -->
-      <h2>Cohort Announcements &amp; Live Lab Updates</h2>
-      <div style="display: flex; flex-direction: column; gap: 12px;">
-        <?php foreach ($announcements as $a): ?>
-          <div class="card" style="margin-bottom: 0;">
-            <div class="card-head" style="margin-bottom: 6px;">
-              <b>📢 <?= h($a['title']) ?></b>
-              <span class="small muted"><?= substr($a['created_at'], 0, 10) ?></span>
+      <!-- NOTIFICATIONS -->
+      <?php if (!empty($announcements)): ?>
+        <h2>Class Updates and Notifications</h2>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <?php foreach ($announcements as $a): ?>
+            <div class="card" style="margin-bottom: 0;">
+              <div class="card-head" style="margin-bottom: 6px;">
+                <b>📢 <?= h($a['title']) ?></b>
+                <span class="small muted"><?= h(substr($a['created_at'], 0, 10)) ?></span>
+              </div>
+              <p class="small" style="color: var(--ink-2); margin: 0; white-space: pre-line;"><?= h($a['body']) ?></p>
             </div>
-            <p class="small" style="color: var(--ink-2); margin: 0; white-space: pre-line;"><?= h($a['content']) ?></p>
-          </div>
-        <?php endforeach; ?>
-      </div>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
     </main>
   </div>
 </div>

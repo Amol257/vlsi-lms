@@ -12,12 +12,7 @@ if ($pdo) {
             ORDER BY a.id DESC LIMIT 100");
         $logs = $stmt->fetchAll();
     } catch (PDOException $e) {
-        try {
-            $stmt = $pdo->query("SELECT id, actor as actor_email, action, details, created_at FROM lms_audit_logs ORDER BY id DESC LIMIT 100");
-            $logs = $stmt->fetchAll();
-        } catch (PDOException $ex) {
-            error_log("Audit fetch error: " . $ex->getMessage());
-        }
+        error_log("Audit fetch error: " . $e->getMessage());
     }
 }
 ?>

@@ -13,7 +13,7 @@ Because automated execution in this environment lacks a running PHP/MySQL server
 3. External Services:
    - Supabase project (`riipijrgucqigndcjwre.supabase.co`)
    - Google Meet for webinars
-   - Razorpay Checkout (when enabled)
+   - Offline Fee Management (Cash, UPI, Bank Transfer)
 4. Configured Accounts:
    - One bootstrap administrator email in `ADMIN_BOOTSTRAP_EMAILS`
    - One teacher account

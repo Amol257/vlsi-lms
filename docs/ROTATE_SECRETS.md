@@ -14,7 +14,6 @@ This runbook documents the required procedures for rotating production secrets a
 |---|---|---|---|
 | **LMS Root App Key** | `app.app_key` | `openssl rand -hex 32` | Invalidates active user session cookies, revokes all timed HLS playback tokens, and requires re-encrypting or re-importing video keys in `videos.key_enc`. |
 | **Enrollment Webhook Secret** | `enrollment.webhook_secret` | `openssl rand -hex 32` | Blocks external course provisioning until updated simultaneously on `vlsiinsights.com`. |
-| **Razorpay Webhook Secret** | `razorpay.webhook_secret` | Obtained from Razorpay Dashboard | Blocks Razorpay automated payment capture until updated in Razorpay Webhook settings. |
 | **MySQL Password** | `db.pass` | Generated in Hostinger Panel | Immediate disconnection until `config.local.php` is updated. |
 
 ---

@@ -35,11 +35,13 @@ return [
     'player' => [
         'hidden_pause_seconds' => 60, // pause video if tab is hidden for longer than this duration
     ],
-    'razorpay' => [
-        'enabled' => false,
-        'key_id' => 'rzp_live_placeholder',
-        'key_secret' => 'placeholder_secret',
-        'webhook_secret' => 'placeholder_webhook_secret'
+    'fees' => [
+        'cycle_days' => 30,
+        'grace_days' => 3,
+        'payment_instructions' => 'Please transfer via UPI or bank transfer and share screenshot on WhatsApp.',
+        'upi_id' => 'payments@vlsiinsights',
+        'support_whatsapp' => '+919999999999',
+        'support_email' => 'admissions@vlsiinsights.com'
     ],
     'enrollment' => [
         'webhook_secret' => 'REPLACE_WITH_RANDOM_SECRET_FOR_MAIN_SITE'

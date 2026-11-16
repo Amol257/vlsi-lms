@@ -31,3 +31,4 @@ $active_tab = $active_tab ?? 'lectures';
     </a>
   </div>
 </aside>
+<div class="scrim"></div>

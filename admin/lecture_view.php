@@ -27,37 +27,27 @@ if ($pdo) {
     }
 }
 
+if (!$lec) {
+    http_response_code(404);
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Lecture Not Found</title><link rel="stylesheet" href="/assets/style.css"></head><body style="padding:40px;text-align:center;"><h2>404: Lecture Not Found</h2><p class="muted">The requested lecture does not exist in the catalog.</p><p style="margin-top:20px;"><a href="lectures.php" class="btn btn-primary btn-sm">Return to Lectures</a> <a href="videos.php" class="btn btn-outline btn-sm">Video Library</a></p></body></html>';
+    exit;
+}
+
 // Handle status updates
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
     require_csrf();
     $new_status = $_POST['status'] ?? '';
-    if (in_array($new_status, ['published', 'draft', 'rejected'])) {
+    if (in_array($new_status, ['published', 'draft', 'rejected'], true)) {
         $stmt = $pdo->prepare("UPDATE lms_lectures SET status = ? WHERE id = ?");
         $stmt->execute([$new_status, $id]);
 
         lms_audit_log($admin['id'], 'update_lecture_status', 'lms_lectures', $id, [
             'status' => $new_status,
-            'title' => $lec['title'] ?? 'Lecture'
+            'title' => $lec['title']
         ]);
     }
     header("Location: lecture_view.php?id=$id");
     exit;
-}
-
-if (!$lec) {
-    $lec = [
-        'id' => $id,
-        'title' => 'Lec 01: Advanced Floorplanning & Macro Placement Strategy',
-        'description' => 'Comprehensive walkthrough of core utilization, keep-out margins, channel estimation, and optimal flyline routing for multi-macro ASICs.',
-        'teacher_name' => 'Sanjay Deshmukh',
-        'subject_name' => 'Floorplanning & Power Grid Synthesis',
-        'batch_name' => 'PD Weekend Batch (Nov 2026)',
-        'video_url' => 'https://www.youtube.com/embed/gOo57e69_B8',
-        'notes_url' => 'https://vlsiinsights.com/docs/PD_Floorplan_Notes.pdf',
-        'lab_url' => 'https://vlsiinsights.com/labs/macro_placement_lab.tar.gz',
-        'status' => 'published',
-        'video_type' => 'youtube'
-    ];
 }
 
 $hls_video_id = 0;

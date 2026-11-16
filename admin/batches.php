@@ -18,24 +18,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
     exit;
 }
 
+if (!$pdo) {
+    http_response_code(500);
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Database Error</title><link rel="stylesheet" href="/assets/style.css"></head><body style="padding:40px;text-align:center;"><h2>Database Connection Unavailable</h2><p class="muted">The LMS database is temporarily unreachable. Please contact the system administrator.</p></body></html>';
+    exit;
+}
+
 $batches = [];
 $courses = [];
-if ($pdo) {
+try {
     $batches = $pdo->query("SELECT b.*, c.title as course_title, c.code as course_code,
         (SELECT COUNT(*) FROM lms_users WHERE batch_id = b.id AND role = 'student') as student_count
         FROM lms_batches b 
         JOIN lms_courses c ON b.course_id = c.id 
         ORDER BY b.id ASC")->fetchAll();
     $courses = $pdo->query("SELECT id, code, title FROM lms_courses ORDER BY id ASC")->fetchAll();
-} else {
-    $batches = [
-        ['id' => 1, 'code' => 'PD-NOV-2026-WKND', 'name' => 'PD Weekend Batch (Nov 2026)', 'course_title' => 'Physical Design & Tapeout', 'course_code' => 'PD', 'schedule' => 'Sat/Sun 10 AM - 1 PM IST', 'student_count' => 2],
-        ['id' => 2, 'code' => 'DV-FALL-2026', 'name' => 'DV Cohort 04 (Evening)', 'course_title' => 'Design Verification (UVM/SystemVerilog)', 'course_code' => 'DV', 'schedule' => 'Mon/Wed/Fri 7 PM - 9 PM IST', 'student_count' => 1]
-    ];
-    $courses = [
-        ['id' => 1, 'code' => 'PD', 'title' => 'Physical Design & Tapeout'],
-        ['id' => 2, 'code' => 'DV', 'title' => 'Design Verification (UVM/SystemVerilog)']
-    ];
+} catch (PDOException $e) {
+    error_log("Batches query error: " . $e->getMessage());
 }
 ?>
 <!doctype html>

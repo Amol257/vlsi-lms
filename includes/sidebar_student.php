@@ -39,4 +39,5 @@ $active_tab = $active_tab ?? 'batches';
     </a>
   </div>
 </aside>
+<div class="scrim"></div>
 

@@ -101,11 +101,13 @@ return [
         'session_absolute_timeout' => 86400, // 24 hours
         'server_transcode' => false,
     ],
-    'razorpay' => [
-        'enabled' => false,
-        'key_id' => 'rzp_live_placeholder',
-        'key_secret' => 'placeholder_secret',
-        'webhook_secret' => 'placeholder_webhook_secret'
+    'fees' => [
+        'cycle_days' => 30,
+        'grace_days' => 3,
+        'payment_instructions' => '',
+        'upi_id' => '',
+        'support_whatsapp' => '',
+        'support_email' => ''
     ],
     'enrollment' => [
         'webhook_secret' => '<STRONG_RANDOM_SECRET_SHARED_WITH_MAIN_SITE>'

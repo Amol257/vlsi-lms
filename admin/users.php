@@ -22,10 +22,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
         $target_role = in_array($_POST['role'] ?? '', ['student', 'teacher', 'admin'], true) ? $_POST['role'] : $role;
         $batch_id = intval($_POST['batch_id'] ?? 0);
         $status = in_array($_POST['status'] ?? '', ['active', 'blocked'], true) ? $_POST['status'] : 'active';
-        $password = trim($_POST['password'] ?? '');
 
         if (empty($name) || empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $error = 'Valid student name and email address are required.';
+            $error = 'Valid user name and email address are required.';
         } else {
             try {
                 $check = $pdo->prepare("SELECT id FROM lms_users WHERE email = ? LIMIT 1");
@@ -33,12 +32,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
                 if ($check->fetch()) {
                     $error = "A user with email {$email} already exists.";
                 } else {
-                    $pwd_hash = !empty($password) ? password_hash($password, PASSWORD_DEFAULT) : null;
-                    $ins = $pdo->prepare("INSERT INTO lms_users (name, email, password_hash, role, batch_id, status, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())");
+                    $ins = $pdo->prepare("INSERT INTO lms_users (name, email, role, batch_id, status, created_at) VALUES (?, ?, ?, ?, ?, NOW())");
                     $ins->execute([
                         $name,
                         $email,
-                        $pwd_hash,
                         $target_role,
                         $batch_id > 0 ? $batch_id : null,
                         $status
@@ -66,10 +63,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
         $target_role = in_array($_POST['role'] ?? '', ['student', 'teacher', 'admin'], true) ? $_POST['role'] : 'student';
         $batch_id = intval($_POST['batch_id'] ?? 0);
         $status = in_array($_POST['status'] ?? '', ['active', 'blocked'], true) ? $_POST['status'] : 'active';
-        $new_password = trim($_POST['new_password'] ?? '');
 
         if ($uid <= 0 || empty($name) || empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $error = 'Valid user ID, name, and email address are required.';
+        } elseif ($uid === (int)$admin['id'] && $target_role !== 'admin') {
+            $error = 'You cannot change your own administrative role.';
         } else {
             try {
                 $check = $pdo->prepare("SELECT id FROM lms_users WHERE email = ? AND id != ? LIMIT 1");
@@ -77,29 +75,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
                 if ($check->fetch()) {
                     $error = "Another user is already registered with email {$email}.";
                 } else {
-                    if (!empty($new_password)) {
-                        $pwd_hash = password_hash($new_password, PASSWORD_DEFAULT);
-                        $upd = $pdo->prepare("UPDATE lms_users SET name = ?, email = ?, role = ?, batch_id = ?, status = ?, password_hash = ? WHERE id = ?");
-                        $upd->execute([
-                            $name,
-                            $email,
-                            $target_role,
-                            $batch_id > 0 ? $batch_id : null,
-                            $status,
-                            $pwd_hash,
-                            $uid
-                        ]);
-                    } else {
-                        $upd = $pdo->prepare("UPDATE lms_users SET name = ?, email = ?, role = ?, batch_id = ?, status = ? WHERE id = ?");
-                        $upd->execute([
-                            $name,
-                            $email,
-                            $target_role,
-                            $batch_id > 0 ? $batch_id : null,
-                            $status,
-                            $uid
-                        ]);
-                    }
+                    $upd = $pdo->prepare("UPDATE lms_users SET name = ?, email = ?, role = ?, batch_id = ?, status = ? WHERE id = ?");
+                    $upd->execute([
+                        $name,
+                        $email,
+                        $target_role,
+                        $batch_id > 0 ? $batch_id : null,
+                        $status,
+                        $uid
+                    ]);
 
                     // If account was suspended, terminate active session immediately
                     if ($status === 'blocked') {
@@ -133,16 +117,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
                 $target = $find->fetch();
 
                 if ($target) {
-                    $pdo->prepare("DELETE FROM lms_active_session WHERE user_id = ?")->execute([$uid]);
-                    $pdo->prepare("DELETE FROM lms_users WHERE id = ?")->execute([$uid]);
+                    $rel_stmt = $pdo->prepare("SELECT 
+                        (SELECT COUNT(*) FROM payments WHERE user_id = ?) as pay_count,
+                        (SELECT COUNT(*) FROM enrollments WHERE user_id = ?) as enr_count");
+                    $rel_stmt->execute([$uid, $uid]);
+                    $rel = $rel_stmt->fetch();
+                    if (!empty($rel['pay_count']) || !empty($rel['enr_count'])) {
+                        $error = 'Cannot delete user with existing payments or program enrollments. Please suspend or block this account instead to preserve financial records.';
+                    } else {
+                        $pdo->prepare("DELETE FROM lms_active_session WHERE user_id = ?")->execute([$uid]);
+                        $pdo->prepare("DELETE FROM lms_users WHERE id = ?")->execute([$uid]);
 
-                    lms_audit_log($admin['id'], 'delete_user', 'lms_users', $uid, [
-                        'name' => $target['name'],
-                        'email' => $target['email'],
-                        'role' => $target['role']
-                    ]);
+                        lms_audit_log($admin['id'], 'delete_user', 'lms_users', $uid, [
+                            'name' => $target['name'],
+                            'email' => $target['email'],
+                            'role' => $target['role']
+                        ]);
 
-                    $notice = ucfirst($target['role']) . " {$target['name']} deleted successfully.";
+                        $notice = ucfirst($target['role']) . " {$target['name']} deleted successfully.";
+                    }
                 } else {
                     $error = 'User not found.';
                 }
@@ -565,11 +558,6 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
             <option value="blocked">Suspended (Blocked)</option>
           </select>
         </div>
-        <div class="form-row">
-          <label>Initial Password (Optional)</label>
-          <input type="password" name="password" placeholder="Leave blank if authenticating via Google or Magic Link">
-          <span class="form-hint">Set a temporary password if the student will sign in using email and password.</span>
-        </div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn btn-sm" data-close-modal="addUserModal">Cancel</button>
@@ -623,10 +611,6 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
             <option value="blocked">Suspended (Access Revoked)</option>
           </select>
         </div>
-        <div class="form-row">
-          <label>Reset Password (Optional)</label>
-          <input type="password" name="new_password" placeholder="Leave empty to keep existing password">
-        </div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn btn-sm" data-close-modal="editUserModal">Cancel</button>
@@ -652,12 +636,12 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
           Are you sure you want to delete <b id="deleteUserName"></b> (<code id="deleteUserEmail"></code>)?
         </p>
         <p style="font-size: 12.5px; color: #64748b; line-height: 1.5; margin: 0;">
-          This action is permanent and will remove the student's enrollments, viewing progress, and active device sessions.
+          This action is permanent and will remove the user's progress and active device sessions.
         </p>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn btn-sm" data-close-modal="deleteUserModal">Cancel</button>
-        <button type="submit" class="btn btn-sm btn-danger">Yes, Delete Student</button>
+        <button type="submit" class="btn btn-sm btn-danger">Yes, Delete User</button>
       </div>
     </form>
   </div>
