@@ -5,23 +5,6 @@ $pdo = get_db();
 
 $id = intval($_GET['id'] ?? 1);
 
-// Handle status updates
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
-    require_csrf();
-    $new_status = $_POST['status'] ?? '';
-    if (in_array($new_status, ['published', 'draft', 'rejected'])) {
-        $stmt = $pdo->prepare("UPDATE lms_lectures SET status = ? WHERE id = ?");
-        $stmt->execute([$new_status, $id]);
-
-        lms_audit_log($admin['id'], 'update_lecture_status', 'lms_lectures', $id, [
-            'status' => $new_status,
-            'title' => $lec['title'] ?? 'Lecture'
-        ]);
-    }
-    header("Location: lecture_view.php?id=$id");
-    exit;
-}
-
 $lec = null;
 $views = [];
 if ($pdo) {
@@ -42,6 +25,23 @@ if ($pdo) {
         $stmt->execute([$id]);
         $views = $stmt->fetchAll();
     }
+}
+
+// Handle status updates
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
+    require_csrf();
+    $new_status = $_POST['status'] ?? '';
+    if (in_array($new_status, ['published', 'draft', 'rejected'])) {
+        $stmt = $pdo->prepare("UPDATE lms_lectures SET status = ? WHERE id = ?");
+        $stmt->execute([$new_status, $id]);
+
+        lms_audit_log($admin['id'], 'update_lecture_status', 'lms_lectures', $id, [
+            'status' => $new_status,
+            'title' => $lec['title'] ?? 'Lecture'
+        ]);
+    }
+    header("Location: lecture_view.php?id=$id");
+    exit;
 }
 
 if (!$lec) {
@@ -110,8 +110,13 @@ include __DIR__ . '/../includes/sidebar_admin.php';
                 <p style="margin-bottom: 8px; font-weight: 600; color: #fff;">HLS Stream Not Linked</p>
                 <small>The specified directory or ID (<code><?= htmlspecialchars($lec['video_url']) ?></code>) is not registered in the Video Library.</small>
               </div>
-            <?php else: ?>
+            <?php elseif (!empty($lec['video_url']) && preg_match('#^https://#i', $lec['video_url']) && filter_var($lec['video_url'], FILTER_VALIDATE_URL)): ?>
               <iframe src="<?= htmlspecialchars($lec['video_url']) ?>" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+            <?php else: ?>
+              <div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #ef4444; padding: 24px; text-align: center; background: #0b0f19;">
+                <p style="margin-bottom: 8px; font-weight: 600;">Insecure or Invalid Video URL</p>
+                <small>External video URLs must strictly start with https://. Insecure or script protocols are blocked.</small>
+              </div>
             <?php endif; ?>
           </div>
           <?php if ($hls_video_id > 0): ?>
@@ -172,20 +177,23 @@ include __DIR__ . '/../includes/sidebar_admin.php';
 
             <div style="margin-top: 16px;">
               <h4>Attached Class Materials</h4>
+              <?php
+                $is_safe_url = fn(?string $u): bool => !empty($u) && preg_match('#^https://#i', $u) && filter_var($u, FILTER_VALIDATE_URL);
+              ?>
               <ul class="files">
-                <?php if ($lec['notes_url']): ?>
+                <?php if ($is_safe_url($lec['notes_url'] ?? '')): ?>
                   <li>
                     <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                    <a href="<?= htmlspecialchars($lec['notes_url']) ?>" target="_blank">Class Notes (PDF)</a>
+                    <a href="<?= htmlspecialchars($lec['notes_url']) ?>" target="_blank" rel="noopener noreferrer">Class Notes (PDF)</a>
                   </li>
                 <?php endif; ?>
-                <?php if ($lec['lab_url']): ?>
+                <?php if ($is_safe_url($lec['lab_url'] ?? '')): ?>
                   <li>
                     <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <a href="<?= htmlspecialchars($lec['lab_url']) ?>" target="_blank">Lab Exercises &amp; Verilog Testbenches (.tar.gz)</a>
+                    <a href="<?= htmlspecialchars($lec['lab_url']) ?>" target="_blank" rel="noopener noreferrer">Lab Exercises &amp; Verilog Testbenches (.tar.gz)</a>
                   </li>
                 <?php endif; ?>
-                <?php if (!$lec['notes_url'] && !$lec['lab_url']): ?>
+                <?php if (!$is_safe_url($lec['notes_url'] ?? '') && !$is_safe_url($lec['lab_url'] ?? '')): ?>
                   <li class="small muted">No files attached to this lecture.</li>
                 <?php endif; ?>
               </ul>

@@ -5,10 +5,19 @@ if (php_sapi_name() !== 'cli') {
 }
 require_once __DIR__ . '/../includes/video_helper.php';
 
-// 1. Test compromised key rejection
-$compromised = '30e1799c8cb94460b6273182f6a3c351c8434102b5af47cba6aa79c069a7c357';
-if (lms_get_app_key_bytes($compromised) !== null) {
-    die("FAIL: Compromised key was not rejected.\n");
+// 1. Test compromised key rejection via SHA-256 hash
+$compromised_hashes = [
+    '18ba1ce0e10c3b7887b9b2e2fd3958dc514a5289a9140857756114fa9114057a',
+    '1c0ce9ee7982013669a77674113ae43cca7d0bdf3f3e3fcbfec4899f8161d9b5'
+];
+foreach ($compromised_hashes as $ch) {
+    if (!lms_is_compromised_app_key_hash($ch)) {
+        die("FAIL: Compromised hash was not rejected.\n");
+    }
+}
+$valid_test_key = bin2hex(random_bytes(32));
+if (lms_is_compromised_app_key_hash(hash('sha256', $valid_test_key))) {
+    die("FAIL: Fresh random key was incorrectly flagged as compromised.\n");
 }
 
 // 2. Test short or invalid keys

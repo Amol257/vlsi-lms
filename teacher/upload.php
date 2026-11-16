@@ -17,7 +17,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
     $lab_url   = !empty($_POST['lab_url']) ? trim($_POST['lab_url']) : null;
     $desc      = trim($_POST['description'] ?? '');
 
-    if ($title && $video_url) {
+    $is_valid_https = function(?string $u): bool {
+        if ($u === null || $u === '') return true;
+        if (!preg_match('#^https://#i', $u)) return false;
+        return (bool)filter_var($u, FILTER_VALIDATE_URL);
+    };
+
+    if (empty($title) || empty($video_url)) {
+        $error = 'Lecture title and video URL are required.';
+    } elseif (!preg_match('#^https://#i', $video_url) || !filter_var($video_url, FILTER_VALIDATE_URL)) {
+        $error = 'Video URL must be a valid secure URL starting with https://';
+    } elseif ($notes_url !== null && !$is_valid_https($notes_url)) {
+        $error = 'Notes URL must be a valid secure URL starting with https://';
+    } elseif ($lab_url !== null && !$is_valid_https($lab_url)) {
+        $error = 'Lab URL must be a valid secure URL starting with https://';
+    } else {
         $stmt = $pdo->prepare("INSERT INTO lms_lectures 
             (batch_id, subject_id, teacher_id, teacher_name, title, description, video_type, video_url, duration_seconds, notes_url, lab_url, status) 
             VALUES (?, ?, ?, ?, ?, ?, 'youtube', ?, ?, ?, ?, 'submitted')");
@@ -31,8 +45,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
 
         header("Location: /teacher/index.php?notice=uploaded");
         exit;
-    } else {
-        $error = 'Lecture title and video URL are required.';
     }
 }
 

@@ -92,7 +92,7 @@ return [
     ],
     'app' => [
         'site_url' => 'https://learn.vlsiinsights.com',
-        'app_key' => '8a7d3b9e4f1c2a5e8f0b7c4d1e2a5f8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f',
+        'app_key' => '<64_HEX_CHARS_GENERATED_BY_ADMIN>',
         'admin_bootstrap_emails' => [
             'admin@vlsiinsights.com',
             'amol.singhal25@gmail.com'
@@ -108,7 +108,7 @@ return [
         'webhook_secret' => 'placeholder_webhook_secret'
     ],
     'enrollment' => [
-        'webhook_secret' => '9d2f8e1a4c7b0e3f5a8c1d4e7b0a3f6c8d1e4a7b0c3f6a9d2e5b8c1f4a7d0e3b'
+        'webhook_secret' => '<STRONG_RANDOM_SECRET_SHARED_WITH_MAIN_SITE>'
     ]
 ];
 ```

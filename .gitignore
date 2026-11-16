@@ -1,5 +1,6 @@
 # Configuration and secrets
 config.local.php
+list.md
 .env
 .env.*
 *.key

@@ -20,7 +20,7 @@ ServerSignature Off
     RewriteRule ^ - [R=404,L]
 
     # Block access to system directories with 404 Not Found
-    RewriteRule ^(database|tools|docs|scratch|includes|lms_storage|media/incoming|storage|uploads|tests)(\/|$) - [R=404,L,NC]
+    RewriteRule ^(database|tools|docs|scratch|includes|lms_storage|media/incoming|storage|uploads|tests|cron)(\/|$) - [R=404,L,NC]
 
     # Block access to script files with 404 Not Found
     RewriteRule \.(ps1|sh)$ - [R=404,L,NC]
@@ -49,5 +49,5 @@ ServerSignature Off
     Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
     Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
     Header unset X-Powered-By
-    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://riipijrgucqigndcjwre.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com; frame-src 'self' https://meet.google.com https://api.razorpay.com; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://riipijrgucqigndcjwre.supabase.co;"
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://riipijrgucqigndcjwre.supabase.co; frame-src 'self' https://meet.google.com; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://riipijrgucqigndcjwre.supabase.co;"
 </IfModule>

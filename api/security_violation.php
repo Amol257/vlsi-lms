@@ -19,6 +19,16 @@ if (!$user) {
 $raw_input = file_get_contents('php://input');
 $json_data = json_decode($raw_input, true);
 
+$csrf_token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($json_data['csrf_token'] ?? ($_POST['csrf_token'] ?? ''));
+if (!verify_csrf_token($csrf_token)) {
+    json_res(['error' => 'Invalid or missing CSRF token.'], 403);
+}
+
+// Rate limiting: 30 events per 5 minutes per user
+if (!check_rate_limit('sec_violation', (string)$user['id'], 30, 300)) {
+    json_res(['error' => 'Rate limit exceeded.'], 429);
+}
+
 $video_id = 0;
 $violation_type = '';
 $details = '';
@@ -59,6 +69,13 @@ $client_ip = get_client_ip();
 $user_agent = substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 500);
 
 try {
+    // Deduplicate same violation type and video for this user within 10 seconds
+    $dedupe = $pdo->prepare("SELECT id FROM security_violations WHERE user_id = ? AND video_id <=> ? AND violation_type = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 10 SECOND) LIMIT 1");
+    $dedupe->execute([$user['id'], $video_id > 0 ? $video_id : null, $violation_type]);
+    if ($dedupe->fetch()) {
+        json_res(['status' => 'deduped', 'type' => $violation_type]);
+    }
+
     // 2. Insert incident into security_violations table
     $stmt = $pdo->prepare("INSERT INTO security_violations (user_id, video_id, violation_type, details, ip, user_agent, created_at)
         VALUES (?, ?, ?, ?, ?, ?, NOW())");

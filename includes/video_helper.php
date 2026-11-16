@@ -8,6 +8,17 @@
 require_once __DIR__ . '/bootstrap.php';
 
 /**
+ * Check if a SHA-256 hash matches any known compromised keys.
+ */
+function lms_is_compromised_app_key_hash(string $hash): bool {
+    $compromised_hashes = [
+        '18ba1ce0e10c3b7887b9b2e2fd3958dc514a5289a9140857756114fa9114057a',
+        '1c0ce9ee7982013669a77674113ae43cca7d0bdf3f3e3fcbfec4899f8161d9b5'
+    ];
+    return in_array(strtolower($hash), $compromised_hashes, true);
+}
+
+/**
  * Retrieve validated 32-byte binary key derived from APP_KEY.
  * Accepts strictly 64 hex characters. Fails closed on missing, placeholder, or leaked keys.
  */
@@ -28,7 +39,7 @@ function lms_get_app_key_bytes(?string $override = null): ?string {
     }
 
     // Fail closed on known compromised leaked key via SHA-256 hash comparison (no literal leaked key in repo)
-    if (hash('sha256', $raw) === '18ba1ce0e10c3b7887b9b2e2fd3958dc514a5289a9140857756114fa9114057a') {
+    if (lms_is_compromised_app_key_hash(hash('sha256', $raw))) {
         return null;
     }
 

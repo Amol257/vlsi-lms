@@ -6,7 +6,7 @@ $pdo = get_db();
 $webinars = [];
 if ($pdo) {
     try {
-        $stmt = $pdo->query("SELECT * FROM live_sessions WHERE type = 'webinar' ORDER BY starts_at DESC LIMIT 10");
+        $stmt = $pdo->query("SELECT id, title, description, starts_at FROM live_sessions WHERE type = 'webinar' ORDER BY starts_at DESC LIMIT 10");
         $webinars = $stmt->fetchAll();
     } catch (PDOException $e) {
         error_log("Webinars query error: " . $e->getMessage());
@@ -97,7 +97,7 @@ if ($pdo) {
 <script src="/assets/app.js"></script>
 <script src="/assets/heartbeat.js"></script>
 <script>
-const webinarsData = <?= json_encode($webinars) ?>;
+const webinarsData = <?= json_encode($webinars, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 
 function updateDetails() {
   const select = document.getElementById('webinarSelect');
@@ -106,8 +106,18 @@ function updateDetails() {
   const found = webinarsData.find(w => parseInt(w.id, 10) === selectedId);
   const descBox = document.getElementById('webinarDescription');
   if (found && descBox) {
+    descBox.textContent = '';
+    const strong = document.createElement('strong');
+    strong.textContent = 'Agenda: ';
+    descBox.appendChild(strong);
     const desc = found.description ? found.description : 'No detailed agenda provided for this session.';
-    descBox.innerHTML = '<strong>Agenda:</strong> ' + desc.replace(/\n/g, '<br>');
+    const lines = desc.split('\n');
+    lines.forEach((line, idx) => {
+      if (idx > 0) {
+        descBox.appendChild(document.createElement('br'));
+      }
+      descBox.appendChild(document.createTextNode(line));
+    });
   }
 }
 

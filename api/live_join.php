@@ -32,30 +32,49 @@ try {
     $live = $stmt->fetch();
 
     if (!$live) {
-        json_res(['error' => 'Webinar session not found.'], 404);
+        json_res(['error' => 'Session not found.'], 404);
     }
 
-    // Compute live join window strictly in Asia/Kolkata timezone (10 min prior, 3 hours after)
+    // Students must pass enrollment check for class sessions or sessions tied to a program
+    if ($user['role'] === 'student') {
+        if (!empty($live['program_id']) || ($live['type'] ?? '') === 'class') {
+            $prog_id = (int)($live['program_id'] ?? 0);
+            if (file_exists(__DIR__ . '/../includes/fee_helper.php')) {
+                require_once __DIR__ . '/../includes/fee_helper.php';
+                $has_valid = lms_user_has_valid_enrollment((int)$user['id'], $prog_id);
+            } else {
+                $enr_stmt = $pdo->prepare("SELECT id FROM enrollments WHERE user_id = ? AND program_id = ? AND status = 'active' AND (expires_at IS NULL OR expires_at > NOW()) LIMIT 1");
+                $enr_stmt->execute([$user['id'], $prog_id]);
+                $has_valid = (bool)$enr_stmt->fetch();
+            }
+            if (!$has_valid) {
+                json_res(['error' => 'Your fees are pending or you are not enrolled in this program. Pay the fees to join live classes.'], 403);
+            }
+        }
+    }
+
+    // Compute live join window strictly in Asia/Kolkata timezone (10 min prior, start + duration + 30 min)
+    $duration_min = !empty($live['duration_min']) ? (int)$live['duration_min'] : 180;
     $tz = new DateTimeZone('Asia/Kolkata');
     $start_dt = new DateTime($live['starts_at'], $tz);
     $starts_at_ts = $start_dt->getTimestamp();
     $now_ts = (new DateTime('now', $tz))->getTimestamp();
 
-    $window_start = $starts_at_ts - (10 * 60);      // 10 minutes prior
-    $window_end = $starts_at_ts + (3 * 3600);       // 3 hours after
+    $window_start = $starts_at_ts - (10 * 60);                          // 10 minutes prior
+    $window_end = $starts_at_ts + ($duration_min * 60) + (30 * 60);     // duration + 30 min after
 
     // Students must be within live window; Admins/Teachers may preview anytime
     if ($user['role'] === 'student') {
         if ($now_ts < $window_start) {
             $mins_left = ceil(($starts_at_ts - $now_ts) / 60);
             json_res([
-                'error' => "Webinar is not currently live. It starts in {$mins_left} minutes (access opens 10 minutes prior)."
+                'error' => "Session is not currently live. It starts in {$mins_left} minutes (access opens 10 minutes prior)."
             ], 403);
         }
 
         if ($now_ts > $window_end) {
             json_res([
-                'error' => 'This webinar session has concluded.'
+                'error' => 'This live session has concluded.'
             ], 403);
         }
     }

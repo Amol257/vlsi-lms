@@ -33,8 +33,16 @@ $pdo->prepare("UPDATE lms_users SET status = 'active' WHERE id = ?")->execute([$
 $pdo->prepare("DELETE FROM security_violations WHERE user_id = ?")->execute([$user['id']]);
 $user['status'] = 'active';
 
-// Establish local session
-$_SESSION['lms_user'] = $user;
+// Establish local session (no password_hash in session)
+$_SESSION['lms_user'] = [
+    'id' => (int)$user['id'],
+    'supabase_uid' => $user['supabase_uid'] ?? null,
+    'name' => $user['name'],
+    'email' => $user['email'],
+    'role' => $user['role'],
+    'batch_id' => $user['batch_id'] ? (int)$user['batch_id'] : null,
+    'status' => 'active'
+];
 $_SESSION['auth_time'] = time();
 $_SESSION['last_activity'] = time();
 

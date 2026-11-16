@@ -181,7 +181,8 @@ if ($pdo) {
     try {
         $batches = $pdo->query("SELECT id, code, name FROM lms_batches ORDER BY id ASC")->fetchAll();
 
-        $query = "SELECT u.*, b.code as batch_code, b.name as batch_name, 
+        $query = "SELECT u.id, u.supabase_uid, u.name, u.email, u.role, u.batch_id, u.status, u.created_at, u.last_login_at,
+                         b.code as batch_code, b.name as batch_name, 
                          s.last_seen as active_last_seen, s.ip as active_ip 
                   FROM lms_users u 
                   LEFT JOIN lms_batches b ON u.batch_id = b.id 
@@ -363,7 +364,7 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
       <button class="icon-btn menu-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
       <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
         <h1><?= ucfirst($role) ?>s Management</h1>
-        <button type="button" class="btn btn-primary btn-sm" onclick="openAddModal()">
+        <button type="button" class="btn btn-primary btn-sm" id="btnOpenAddModal">
           + Add New <?= ucfirst($role) ?>
         </button>
       </div>
@@ -487,7 +488,7 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
                         <?php endif; ?>
 
                         <?php if (!empty($u['active_last_seen'])): ?>
-                          <button type="button" class="btn btn-sm btn-outline" style="margin-left: 4px; padding: 2px 6px; font-size: 11px;" onclick="resetActiveSession(<?= (int)$u['id'] ?>, '<?= h($u['name']) ?>')">Reset Lock</button>
+                          <button type="button" class="btn btn-sm btn-outline btn-reset-lock" style="margin-left: 4px; padding: 2px 6px; font-size: 11px;" data-user-id="<?= (int)$u['id'] ?>" data-user-name="<?= h($u['name']) ?>">Reset Lock</button>
                         <?php endif; ?>
                       <?php else: ?>
                         <span class="small muted">Exempt</span>
@@ -496,14 +497,21 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
                     <td class="right" style="white-space: nowrap;">
                       <div class="action-btns" style="justify-content: flex-end;">
                         <button type="button" 
-                                class="btn btn-sm btn-outline" 
-                                onclick='openEditModal(<?= json_encode($u) ?>)'>
+                                class="btn btn-sm btn-outline btn-edit-user" 
+                                data-user-id="<?= (int)$u['id'] ?>"
+                                data-name="<?= h($u['name']) ?>"
+                                data-email="<?= h($u['email']) ?>"
+                                data-role="<?= h($u['role']) ?>"
+                                data-batch-id="<?= (int)($u['batch_id'] ?? 0) ?>"
+                                data-status="<?= h($u['status'] ?? 'active') ?>">
                           Edit
                         </button>
                         <?php if ((int)$u['id'] !== (int)$admin['id']): ?>
                           <button type="button" 
-                                  class="btn btn-sm btn-danger" 
-                                  onclick="openDeleteModal(<?= (int)$u['id'] ?>, '<?= h(addslashes($u['name'])) ?>', '<?= h(addslashes($u['email'])) ?>')">
+                                  class="btn btn-sm btn-danger btn-delete-user" 
+                                  data-user-id="<?= (int)$u['id'] ?>"
+                                  data-name="<?= h($u['name']) ?>"
+                                  data-email="<?= h($u['email']) ?>">
                             Delete
                           </button>
                         <?php endif; ?>
@@ -521,11 +529,11 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
 </div>
 
 <!-- ADD USER MODAL -->
-<div id="addUserModal" class="modal-overlay" onclick="handleBackdropClick(event, 'addUserModal')">
+<div id="addUserModal" class="modal-overlay" data-modal="addUserModal">
   <div class="modal-dialog">
     <div class="modal-head">
       <h3>Add New <?= ucfirst($role) ?></h3>
-      <button type="button" class="modal-close" onclick="closeModal('addUserModal')">&times;</button>
+      <button type="button" class="modal-close" data-close-modal="addUserModal">&times;</button>
     </div>
     <form method="post" action="users.php?role=<?= h($role) ?>">
       <?= csrf_field() ?>
@@ -564,7 +572,7 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
         </div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn btn-sm" onclick="closeModal('addUserModal')">Cancel</button>
+        <button type="button" class="btn btn-sm" data-close-modal="addUserModal">Cancel</button>
         <button type="submit" class="btn btn-sm btn-primary">Create <?= ucfirst($role) ?></button>
       </div>
     </form>
@@ -572,11 +580,11 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
 </div>
 
 <!-- EDIT USER MODAL -->
-<div id="editUserModal" class="modal-overlay" onclick="handleBackdropClick(event, 'editUserModal')">
+<div id="editUserModal" class="modal-overlay" data-modal="editUserModal">
   <div class="modal-dialog">
     <div class="modal-head">
       <h3>Edit User Details</h3>
-      <button type="button" class="modal-close" onclick="closeModal('editUserModal')">&times;</button>
+      <button type="button" class="modal-close" data-close-modal="editUserModal">&times;</button>
     </div>
     <form method="post" action="users.php?role=<?= h($role) ?>">
       <?= csrf_field() ?>
@@ -621,7 +629,7 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
         </div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn btn-sm" onclick="closeModal('editUserModal')">Cancel</button>
+        <button type="button" class="btn btn-sm" data-close-modal="editUserModal">Cancel</button>
         <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
       </div>
     </form>
@@ -629,11 +637,11 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
 </div>
 
 <!-- DELETE USER CONFIRMATION MODAL -->
-<div id="deleteUserModal" class="modal-overlay" onclick="handleBackdropClick(event, 'deleteUserModal')">
+<div id="deleteUserModal" class="modal-overlay" data-modal="deleteUserModal">
   <div class="modal-dialog" style="max-width: 440px;">
     <div class="modal-head">
       <h3 style="color: #b91c1c;">Confirm Deletion</h3>
-      <button type="button" class="modal-close" onclick="closeModal('deleteUserModal')">&times;</button>
+      <button type="button" class="modal-close" data-close-modal="deleteUserModal">&times;</button>
     </div>
     <form method="post" action="users.php?role=<?= h($role) ?>">
       <?= csrf_field() ?>
@@ -648,7 +656,7 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
         </p>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn btn-sm" onclick="closeModal('deleteUserModal')">Cancel</button>
+        <button type="button" class="btn btn-sm" data-close-modal="deleteUserModal">Cancel</button>
         <button type="submit" class="btn btn-sm btn-danger">Yes, Delete Student</button>
       </div>
     </form>
@@ -657,37 +665,91 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
 
 <script src="/assets/app.js"></script>
 <script>
-function openAddModal() {
-  document.getElementById('addUserModal').classList.add('open');
-}
-
-function openEditModal(user) {
-  document.getElementById('editUserId').value = user.id;
-  document.getElementById('editName').value = user.name || '';
-  document.getElementById('editEmail').value = user.email || '';
-  document.getElementById('editRole').value = user.role || 'student';
-  document.getElementById('editBatchId').value = user.batch_id || 0;
-  document.getElementById('editStatus').value = user.status || 'active';
-  document.getElementById('editUserModal').classList.add('open');
-}
-
-function openDeleteModal(id, name, email) {
-  document.getElementById('deleteUserId').value = id;
-  document.getElementById('deleteUserName').textContent = name;
-  document.getElementById('deleteUserEmail').textContent = email;
-  document.getElementById('deleteUserModal').classList.add('open');
-}
-
 function closeModal(modalId) {
   const el = document.getElementById(modalId);
   if (el) el.classList.remove('open');
 }
 
-function handleBackdropClick(event, modalId) {
-  if (event.target === document.getElementById(modalId)) {
-    closeModal(modalId);
-  }
+function openModal(modalId) {
+  const el = document.getElementById(modalId);
+  if (el) el.classList.add('open');
 }
+
+// Add user modal open
+document.getElementById('btnOpenAddModal')?.addEventListener('click', function() {
+  openModal('addUserModal');
+});
+
+// Edit user buttons click delegation
+document.querySelectorAll('.btn-edit-user').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    document.getElementById('editUserId').value = this.dataset.userId || '';
+    document.getElementById('editName').value = this.dataset.name || '';
+    document.getElementById('editEmail').value = this.dataset.email || '';
+    document.getElementById('editRole').value = this.dataset.role || 'student';
+    document.getElementById('editBatchId').value = this.dataset.batchId || '0';
+    document.getElementById('editStatus').value = this.dataset.status || 'active';
+    openModal('editUserModal');
+  });
+});
+
+// Delete user buttons click delegation
+document.querySelectorAll('.btn-delete-user').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    document.getElementById('deleteUserId').value = this.dataset.userId || '';
+    document.getElementById('deleteUserName').textContent = this.dataset.name || '';
+    document.getElementById('deleteUserEmail').textContent = this.dataset.email || '';
+    openModal('deleteUserModal');
+  });
+});
+
+// Reset lock buttons click delegation
+document.querySelectorAll('.btn-reset-lock').forEach(function(btn) {
+  btn.addEventListener('click', async function() {
+    const userId = this.dataset.userId;
+    const userName = this.dataset.userName || 'this user';
+    if (!confirm('Reset the active session lock for ' + userName + '? This will allow them to sign in on a new device.')) {
+      return;
+    }
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const formData = new FormData();
+    formData.append('user_id', userId);
+    formData.append('csrf_token', csrfToken);
+
+    try {
+      const res = await fetch('/api/admin_reset_session.php', {
+        method: 'POST',
+        body: formData,
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert(data.message || 'Session lock reset successfully.');
+        window.location.reload();
+      } else {
+        alert(data.error || 'Failed to reset session lock.');
+      }
+    } catch (err) {
+      alert('Network error while resetting session.');
+    }
+  });
+});
+
+// Close modal triggers
+document.querySelectorAll('[data-close-modal]').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    closeModal(this.dataset.closeModal);
+  });
+});
+
+// Backdrop click handling
+document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === this) {
+      this.classList.remove('open');
+    }
+  });
+});
 
 document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') {
@@ -696,33 +758,6 @@ document.addEventListener('keydown', function(e) {
     closeModal('deleteUserModal');
   }
 });
-
-async function resetActiveSession(userId, userName) {
-  if (!confirm('Reset the active session lock for ' + userName + '? This will allow them to sign in on a new device.')) {
-    return;
-  }
-  const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-  const formData = new FormData();
-  formData.append('user_id', userId);
-  formData.append('csrf_token', csrfToken);
-
-  try {
-    const res = await fetch('/api/admin_reset_session.php', {
-      method: 'POST',
-      body: formData,
-      headers: { 'Accept': 'application/json' }
-    });
-    const data = await res.json();
-    if (res.ok) {
-      alert(data.message || 'Session lock reset successfully.');
-      window.location.reload();
-    } else {
-      alert(data.error || 'Failed to reset session lock.');
-    }
-  } catch (err) {
-    alert('Network error while resetting session.');
-  }
-}
 </script>
 </body>
 </html>

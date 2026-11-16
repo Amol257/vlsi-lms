@@ -149,6 +149,10 @@ rsync -av --delete \
   --exclude='database/' \
   --exclude='scratch/' \
   --exclude='config.local.php' \
+  --exclude='auth/dev_login.php' \
+  --exclude='admin/diagnostics_ip.php' \
+  --exclude='media/' \
+  --exclude='lms_storage/' \
   ~/repos/vlsi-lms/ ~/domains/vlsiinsights.com/public_html/learn/
 
 # Alternatively, if rsync is not available on your plan, use git archive:
@@ -159,7 +163,9 @@ rm -rf ~/domains/vlsiinsights.com/public_html/learn/tests \
        ~/domains/vlsiinsights.com/public_html/learn/docs \
        ~/domains/vlsiinsights.com/public_html/learn/tools \
        ~/domains/vlsiinsights.com/public_html/learn/database \
-       ~/domains/vlsiinsights.com/public_html/learn/scratch
+       ~/domains/vlsiinsights.com/public_html/learn/scratch \
+       ~/domains/vlsiinsights.com/public_html/learn/auth/dev_login.php \
+       ~/domains/vlsiinsights.com/public_html/learn/admin/diagnostics_ip.php
 ```
 
 ### Subsequent Updates via SSH
@@ -174,6 +180,10 @@ rsync -av --delete \
   --exclude='database/' \
   --exclude='scratch/' \
   --exclude='config.local.php' \
+  --exclude='auth/dev_login.php' \
+  --exclude='admin/diagnostics_ip.php' \
+  --exclude='media/' \
+  --exclude='lms_storage/' \
   ~/repos/vlsi-lms/ ~/domains/vlsiinsights.com/public_html/learn/
 ```
 
