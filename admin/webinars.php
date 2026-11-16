@@ -90,6 +90,41 @@ if ($pdo) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/assets/style.css">
+<style>
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-overlay.open { display: flex; }
+.modal-dialog {
+  background: #ffffff;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 520px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--line, #e2e8f0);
+  overflow: hidden;
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line, #e2e8f0);
+  background: #f8fafc;
+}
+.modal-head h3 { margin: 0; font-size: 17px; }
+.modal-close { background: transparent; border: none; font-size: 20px; cursor: pointer; }
+.modal-body { padding: 20px; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line, #e2e8f0); background: #f8fafc; }
+</style>
 </head>
 <body class="role-admin">
 <div class="shell">
@@ -197,7 +232,15 @@ include __DIR__ . '/../includes/sidebar_admin.php';
                       <?php endif; ?>
                     </td>
                     <td class="right" style="white-space: nowrap;">
-                      <form method="post" style="display: inline-block;" onsubmit="return confirm('Delete this webinar session?');">
+                      <button type="button" class="btn btn-sm btn-outline btn-edit-webinar"
+                        data-id="<?= (int)$w['id'] ?>"
+                        data-title="<?= h($w['title']) ?>"
+                        data-starts="<?= date('Y-m-d\TH:i', strtotime($w['starts_at'])) ?>"
+                        data-meet="<?= h($w['meet_url']) ?>"
+                        data-desc="<?= h($w['description'] ?? '') ?>">
+                        Edit
+                      </button>
+                      <form method="post" style="display: inline-block; margin-left: 4px;" onsubmit="return confirm('Delete this webinar session?');">
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="webinar_id" value="<?= (int)$w['id'] ?>">
@@ -214,6 +257,63 @@ include __DIR__ . '/../includes/sidebar_admin.php';
     </main>
   </div>
 </div>
+
+<!-- EDIT WEBINAR MODAL -->
+<div class="modal-overlay" id="editWebinarModal">
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <h3>Edit Webinar Session</h3>
+      <button type="button" class="modal-close" id="closeEditModal">&times;</button>
+    </div>
+    <form method="post">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="edit">
+      <input type="hidden" name="webinar_id" id="editWebinarId" value="">
+
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
+        <label>Webinar Title
+          <input type="text" name="title" id="editTitle" required class="input" style="width:100%; margin-top:4px;">
+        </label>
+
+        <label>Scheduled Start Time (Asia/Kolkata IST)
+          <input type="datetime-local" name="starts_at" id="editStartsAt" required class="input" style="width:100%; margin-top:4px;">
+        </label>
+
+        <label>Google Meet URL
+          <input type="url" name="meet_url" id="editMeetUrl" required class="input" style="width:100%; margin-top:4px;">
+        </label>
+
+        <label>Description and Agenda
+          <textarea name="description" id="editDescription" rows="3" class="input" style="width:100%; margin-top:4px;"></textarea>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" id="cancelEditModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script src="/assets/app.js"></script>
+<script>
+document.querySelectorAll('.btn-edit-webinar').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('editWebinarId').value = btn.dataset.id;
+    document.getElementById('editTitle').value = btn.dataset.title;
+    document.getElementById('editStartsAt').value = btn.dataset.starts;
+    document.getElementById('editMeetUrl').value = btn.dataset.meet;
+    document.getElementById('editDescription').value = btn.dataset.desc;
+    document.getElementById('editWebinarModal').classList.add('open');
+  });
+});
+
+document.getElementById('closeEditModal')?.addEventListener('click', () => {
+  document.getElementById('editWebinarModal').classList.remove('open');
+});
+document.getElementById('cancelEditModal')?.addEventListener('click', () => {
+  document.getElementById('editWebinarModal').classList.remove('open');
+});
+</script>
 </body>
 </html>

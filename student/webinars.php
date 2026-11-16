@@ -57,21 +57,35 @@ if ($pdo) {
               <p class="muted" style="margin: 0;">There are no scheduled webinars at this time. Check back soon for upcoming sessions.</p>
             </div>
           <?php else: ?>
+            <?php
+              $selected_webinar_id = 0;
+              $min_upcoming_diff = PHP_INT_MAX;
+              $now_time = time();
+              foreach ($webinars as $w) {
+                  $diff = strtotime($w['starts_at']) - $now_time;
+                  if ($diff >= -600 && $diff < $min_upcoming_diff) {
+                      $min_upcoming_diff = $diff;
+                      $selected_webinar_id = (int)$w['id'];
+                  }
+              }
+              if ($selected_webinar_id === 0 && !empty($webinars)) {
+                  $selected_webinar_id = (int)$webinars[0]['id'];
+              }
+            ?>
             <form id="joinWebinarForm" style="display: flex; flex-direction: column; gap: 18px;">
               <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600;">
                 <span>Select Webinar Session (Scheduled in IST)</span>
                 <select id="webinarSelect" style="padding: 12px; font-size: 15px; border-radius: 8px; border: 1px solid var(--line); background: #ffffff;">
-                  <?php $first = true; foreach ($webinars as $w): ?>
+                  <?php foreach ($webinars as $w): ?>
                     <?php
                       $starts_time = strtotime($w['starts_at']);
                       $formatted_date = date('D, M j, Y \a\t g:i A', $starts_time) . ' IST';
                       $diff = time() - $starts_time;
                       $status_tag = ($diff >= -600 && $diff <= 10800) ? ' [LIVE NOW]' : (($diff < -600) ? ' [Upcoming]' : ' [Past]');
                     ?>
-                    <option value="<?= (int)$w['id'] ?>" <?= $first ? 'selected' : '' ?>>
+                    <option value="<?= (int)$w['id'] ?>" <?= ((int)$w['id'] === $selected_webinar_id) ? 'selected' : '' ?>>
                       <?= h($w['title']) ?> : <?= $formatted_date ?><?= $status_tag ?>
                     </option>
-                    <?php $first = false; ?>
                   <?php endforeach; ?>
                 </select>
               </label>
