@@ -41,6 +41,7 @@ if ($pdo) {
     </header>
 
     <main class="content">
+      <?php include __DIR__ . '/../includes/fee_banner.php'; ?>
       <div style="max-width: 760px; margin: 0 auto;">
         <section class="card" style="padding: 32px; border-radius: 12px;">
           <div style="margin-bottom: 24px;">

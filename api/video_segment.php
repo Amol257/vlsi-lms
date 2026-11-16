@@ -89,11 +89,10 @@ try {
         die("Video not found.");
     }
 
-    $storage_base = lms_get_video_storage_dir();
     $hls_dir = basename($video['hls_dir']);
-    $segment_path = $storage_base . '/' . $hls_dir . '/' . $segment;
+    $segment_path = lms_resolve_hls_file_path($video['hls_dir'], $segment);
 
-    if (!file_exists($segment_path) || !is_readable($segment_path)) {
+    if (!$segment_path || !file_exists($segment_path) || !is_readable($segment_path)) {
         http_response_code(404);
         die("Segment file not found.");
     }

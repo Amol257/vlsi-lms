@@ -130,6 +130,7 @@ if ($pdo) {
     </header>
 
     <main class="content">
+      <?php include __DIR__ . '/../includes/fee_banner.php'; ?>
       <?php if (!empty($notice)): ?>
         <div style="background: #ecfdf5; color: #047857; padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;">
           <?= h($notice) ?>

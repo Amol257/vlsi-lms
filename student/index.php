@@ -76,7 +76,8 @@ try {
           <h1 style="margin: 0; font-size: 20px;">Welcome back, <?= h($student['name']) ?></h1>
           <span class="small muted">Student Portal</span>
         </div>
-        <div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <?php include __DIR__ . '/../includes/topbar_student_bell.php'; ?>
           <?php if (!empty($enrolled_programs)): ?>
             <span class="badge badge-green">Enrolled Student</span>
           <?php else: ?>
@@ -87,6 +88,8 @@ try {
     </header>
 
     <main class="content">
+      <?php include __DIR__ . '/../includes/fee_banner.php'; ?>
+
       <!-- RESUME WATCHING HERO -->
       <?php if ($continue_video): ?>
         <?php 

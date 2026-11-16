@@ -67,13 +67,14 @@ if (!check_rate_limit('video_key_burst', $burst_key, 5, 30)) {
 // 5. Retrieve and Decrypt Key using sodium secretbox
 try {
     $video = $access['video'];
-    if (empty($video['key_enc'])) {
+    $cipher = $video['key_enc'] ?? $video['enc_key_cipher'] ?? '';
+    if (empty($cipher)) {
         http_response_code(404);
         header('X-Content-Type-Options: nosniff');
         die("Key not found.");
     }
 
-    $raw_key = lms_decrypt_video_key($video['key_enc']);
+    $raw_key = lms_decrypt_video_key($cipher);
     if (!$raw_key || strlen($raw_key) !== 16) {
         http_response_code(500);
         header('X-Content-Type-Options: nosniff');

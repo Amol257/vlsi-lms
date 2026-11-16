@@ -29,12 +29,11 @@ try {
     }
     $video = $access['video'];
 
-    // Locate index.m3u8 on disk
-    $storage_base = lms_get_video_storage_dir();
+    // Locate index.m3u8 on disk with auto-healing for Windows zip backslash artifacts
     $hls_dir = basename($video['hls_dir']);
-    $m3u8_path = $storage_base . '/' . $hls_dir . '/index.m3u8';
+    $m3u8_path = lms_resolve_hls_file_path($video['hls_dir'], 'index.m3u8');
 
-    if (!file_exists($m3u8_path)) {
+    if (!$m3u8_path || !file_exists($m3u8_path)) {
         http_response_code(404);
         die("Video playlist stream file not found on disk.");
     }

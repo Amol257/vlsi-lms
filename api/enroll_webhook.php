@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../db.php';
+require_once __DIR__ . '/../includes/fee_helper.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -117,18 +118,26 @@ try {
     $existing_enr = $check_stmt->fetch();
     $already_enrolled = ($existing_enr && $existing_enr['status'] === 'active');
 
-    // 8. Idempotent Grant Enrollment (UNIQUE user_id + program_id upsert)
-    $expires_at = date('Y-m-d H:i:s', time() + ($duration_days * 86400));
-    $enroll_stmt = $pdo->prepare("INSERT INTO enrollments (user_id, program_id, status, source, starts_at, expires_at) 
-        VALUES (?, ?, 'active', ?, NOW(), ?) 
-        ON DUPLICATE KEY UPDATE status = 'active', source = VALUES(source), expires_at = VALUES(expires_at)");
-    $enroll_stmt->execute([$user_id, $program['id'], $source, $expires_at]);
+    // 8. Idempotent Grant or Extend Enrollment using fee_helper
+    $ext_res = lms_extend_enrollment($user_id, (int)$program['id'], $duration_days, $pdo);
+    if (!$ext_res['success']) {
+        throw new Exception($ext_res['error'] ?? 'Enrollment extension failed');
+    }
+    $expires_at = $ext_res['expires_at'];
+
+    // Update source if provided
+    if ($source !== 'import') {
+        $upd_src = $pdo->prepare("UPDATE enrollments SET source = ? WHERE user_id = ? AND program_id = ?");
+        $upd_src->execute([$source, $user_id, $program['id']]);
+    }
 
     lms_audit_log($user_id, 'external_enroll_webhook', 'enrollments', $program['id'], [
         'email' => $email,
         'program' => $program['title'],
         'already_enrolled' => $already_enrolled,
-        'source' => $source
+        'source' => $source,
+        'duration_days' => $duration_days,
+        'expires_at' => $expires_at
     ]);
 
     echo json_encode([

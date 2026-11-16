@@ -1,12 +1,69 @@
 <?php
 require_once __DIR__ . '/../db.php';
+require_once __DIR__ . '/../includes/fee_helper.php';
 $admin = require_role(['admin']);
 $pdo = get_db();
 
 $notice = '';
 $error = '';
 
-// Handle manual enrollment actions: Grant or Revoke
+$defaults = lms_get_fee_defaults();
+$cycle_days = (int)$defaults['cycle_days'];
+$grace_days = (int)$defaults['grace_days'];
+
+// CSV Export Handler
+if (isset($_GET['export']) && $_GET['export'] === 'csv' && $pdo) {
+    $stmt = $pdo->query("SELECT e.id, u.name as student_name, u.email as student_email, 
+        p.title as program_title, e.source, e.starts_at, e.expires_at, e.status
+        FROM enrollments e 
+        JOIN lms_users u ON e.user_id = u.id 
+        JOIN programs p ON e.program_id = p.id 
+        ORDER BY e.id DESC");
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="enrollments_' . date('Y-m-d') . '.csv"');
+    header('Pragma: no-cache');
+    header('Expires: 0');
+
+    $out = fopen('php://output', 'w');
+    fputcsv($out, ['ID', 'Student Name', 'Student Email', 'Program', 'Source', 'Starts At', 'Expires At', 'Status', 'Fee State']);
+
+    $now = time();
+    $grace_seconds = $grace_days * 86400;
+
+    foreach ($rows as $r) {
+        $state = 'Active';
+        if ($r['status'] !== 'active') {
+            $state = ucfirst($r['status']);
+        } elseif (!empty($r['expires_at'])) {
+            $exp_ts = strtotime($r['expires_at']);
+            if ($exp_ts < $now) {
+                if (($now - $exp_ts) <= $grace_seconds) {
+                    $state = 'Grace';
+                } else {
+                    $state = 'Expired';
+                }
+            }
+        }
+
+        fputcsv($out, [
+            $r['id'],
+            $r['student_name'],
+            $r['student_email'],
+            $r['program_title'],
+            $r['source'],
+            $r['starts_at'],
+            $r['expires_at'] ?? 'Lifetime',
+            $r['status'],
+            $state
+        ]);
+    }
+    fclose($out);
+    exit;
+}
+
+// Handle manual enrollment actions: Grant, Extend, or Revoke
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
     require_csrf();
     $action = $_POST['action'] ?? '';
@@ -14,23 +71,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
     if ($action === 'grant') {
         $user_id = (int)($_POST['user_id'] ?? 0);
         $program_id = (int)($_POST['program_id'] ?? 0);
-        $days = (int)($_POST['duration_days'] ?? 180);
+        $days = (int)($_POST['duration_days'] ?? $cycle_days);
 
         if ($user_id > 0 && $program_id > 0) {
-            $expires_at = date('Y-m-d H:i:s', time() + ($days * 86400));
-            $stmt = $pdo->prepare("INSERT INTO enrollments (user_id, program_id, status, source, starts_at, expires_at) 
-                VALUES (?, ?, 'active', 'admin', NOW(), ?) 
-                ON DUPLICATE KEY UPDATE status = 'active', expires_at = VALUES(expires_at)");
-            $stmt->execute([$user_id, $program_id, $expires_at]);
-
-            lms_audit_log($admin['id'], 'grant_enrollment', 'enrollments', null, [
-                'user_id' => $user_id,
-                'program_id' => $program_id,
-                'duration_days' => $days
-            ]);
-            $notice = 'Program enrollment granted successfully.';
+            $res = lms_extend_enrollment($user_id, $program_id, $days, $pdo);
+            if ($res['success']) {
+                lms_audit_log($admin['id'], 'grant_enrollment', 'enrollments', null, [
+                    'user_id' => $user_id,
+                    'program_id' => $program_id,
+                    'duration_days' => $days,
+                    'expires_at' => $res['expires_at']
+                ]);
+                $notice = "Program access granted successfully until " . $res['expires_at'] . ".";
+            } else {
+                $error = 'Failed to grant access: ' . ($res['error'] ?? 'Unknown error');
+            }
         } else {
             $error = 'Please select both a student and a program.';
+        }
+    } elseif ($action === 'extend') {
+        $user_id = (int)($_POST['user_id'] ?? 0);
+        $program_id = (int)($_POST['program_id'] ?? 0);
+        $days = (int)($_POST['extend_days'] ?? $cycle_days);
+
+        if ($user_id > 0 && $program_id > 0) {
+            $res = lms_extend_enrollment($user_id, $program_id, $days, $pdo);
+            if ($res['success']) {
+                lms_audit_log($admin['id'], 'extend_enrollment', 'enrollments', null, [
+                    'user_id' => $user_id,
+                    'program_id' => $program_id,
+                    'days_added' => $days,
+                    'new_expires_at' => $res['expires_at']
+                ]);
+                $notice = "Enrollment successfully extended until " . $res['expires_at'] . ".";
+            } else {
+                $error = 'Failed to extend access: ' . ($res['error'] ?? 'Unknown error');
+            }
+        } else {
+            $error = 'Invalid enrollment parameters.';
         }
     } elseif ($action === 'revoke') {
         $enroll_id = (int)($_POST['enrollment_id'] ?? 0);
@@ -74,18 +152,58 @@ if ($pdo) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/assets/style.css">
+<style>
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-overlay.open {
+  display: flex;
+}
+.modal-dialog {
+  background: #ffffff;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 480px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--line, #e2e8f0);
+  overflow: hidden;
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line, #e2e8f0);
+  background: #f8fafc;
+}
+.modal-head h3 { margin: 0; font-size: 17px; }
+.modal-close { background: transparent; border: none; font-size: 20px; cursor: pointer; }
+.modal-body { padding: 20px; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line, #e2e8f0); background: #f8fafc; }
+</style>
 </head>
 <body class="role-admin">
 <div class="shell">
   <?php 
-$active_tab = 'enrolments';
-include __DIR__ . '/../includes/sidebar_admin.php'; 
-?>
+  $active_tab = 'enrolments';
+  include __DIR__ . '/../includes/sidebar_admin.php'; 
+  ?>
 
   <div class="main">
     <header class="topbar">
       <button class="icon-btn menu-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
       <h1>Student Program Enrolments</h1>
+      <div class="top-user">
+        <a href="enrolments.php?export=csv" class="btn btn-sm btn-outline">Export CSV</a>
+      </div>
     </header>
 
     <main class="content">
@@ -128,8 +246,10 @@ include __DIR__ . '/../includes/sidebar_admin.php';
 
           <label>Duration
             <select name="duration_days">
-              <option value="90">90 Days</option>
-              <option value="180" selected>180 Days (6 Months)</option>
+              <option value="30" selected>30 Days (1 Month)</option>
+              <option value="60">60 Days (2 Months)</option>
+              <option value="90">90 Days (1 Quarter)</option>
+              <option value="180">180 Days (6 Months)</option>
               <option value="365">365 Days (1 Year)</option>
             </select>
           </label>
@@ -142,7 +262,7 @@ include __DIR__ . '/../includes/sidebar_admin.php';
 
       <!-- ACTIVE ENROLLMENTS TABLE -->
       <section class="card flush">
-        <div class="card-head pad">
+        <div class="card-head pad" style="display:flex; justify-content:space-between; align-items:center;">
           <h2 style="margin: 0; font-size: 18px;">Active &amp; Historical Enrolments (<?= count($enrollments_list) ?>)</h2>
         </div>
         <div class="table-wrap">
@@ -154,7 +274,7 @@ include __DIR__ . '/../includes/sidebar_admin.php';
                 <th>Source</th>
                 <th>Enrolled Date</th>
                 <th>Expiry</th>
-                <th>Status</th>
+                <th>Fee Access Status</th>
                 <th class="right">Action</th>
               </tr>
             </thead>
@@ -162,7 +282,29 @@ include __DIR__ . '/../includes/sidebar_admin.php';
               <?php if (empty($enrollments_list)): ?>
                 <tr><td colspan="7" style="text-align: center; color: var(--muted); padding: 24px;">No active enrolments found.</td></tr>
               <?php else: ?>
-                <?php foreach ($enrollments_list as $e): ?>
+                <?php 
+                $now_ts = time();
+                $grace_sec = $grace_days * 86400;
+                foreach ($enrollments_list as $e): 
+                  $status_badge = 'badge-green';
+                  $status_label = 'ACTIVE';
+
+                  if ($e['status'] !== 'active') {
+                      $status_badge = 'badge-red';
+                      $status_label = strtoupper($e['status']);
+                  } elseif (!empty($e['expires_at'])) {
+                      $exp = strtotime($e['expires_at']);
+                      if ($exp < $now_ts) {
+                          if (($now_ts - $exp) <= $grace_sec) {
+                              $status_badge = 'badge-amber';
+                              $status_label = 'GRACE PERIOD';
+                          } else {
+                              $status_badge = 'badge-red';
+                              $status_label = 'EXPIRED';
+                          }
+                      }
+                  }
+                ?>
                   <tr>
                     <td>
                       <b><?= h($e['user_name']) ?></b>
@@ -179,13 +321,21 @@ include __DIR__ . '/../includes/sidebar_admin.php';
                       <?php endif; ?>
                     </td>
                     <td>
-                      <span class="badge <?= $e['status'] === 'active' ? 'badge-green' : 'badge-red' ?>">
-                        <?= strtoupper($e['status']) ?>
+                      <span class="badge <?= $status_badge ?>">
+                        <?= $status_label ?>
                       </span>
                     </td>
-                    <td class="right">
+                    <td class="right" style="white-space:nowrap;">
                       <?php if ($e['status'] === 'active'): ?>
-                        <form method="post" onsubmit="return confirm('Revoke program access for this student?');" style="display: inline;">
+                        <button type="button" class="btn btn-sm btn-outline btn-extend" 
+                          data-uid="<?= (int)$e['user_id'] ?>" 
+                          data-pid="<?= (int)$e['program_id'] ?>" 
+                          data-sname="<?= h($e['user_name']) ?>" 
+                          data-pname="<?= h($e['program_title']) ?>" 
+                          data-expiry="<?= h($e['expires_at'] ?? 'Lifetime') ?>">
+                          Extend
+                        </button>
+                        <form method="post" onsubmit="return confirm('Revoke program access for this student?');" style="display: inline; margin-left: 4px;">
                           <?= csrf_field() ?>
                           <input type="hidden" name="action" value="revoke">
                           <input type="hidden" name="enrollment_id" value="<?= (int)$e['id'] ?>">
@@ -203,6 +353,65 @@ include __DIR__ . '/../includes/sidebar_admin.php';
     </main>
   </div>
 </div>
+
+<!-- EXTEND ENROLLMENT MODAL -->
+<div class="modal-overlay" id="extendModal">
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <h3>Extend Program Access</h3>
+      <button type="button" class="modal-close" id="closeExtendModal">&times;</button>
+    </div>
+    <form method="post">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="extend">
+      <input type="hidden" name="user_id" id="modalUserId" value="">
+      <input type="hidden" name="program_id" id="modalProgramId" value="">
+
+      <div class="modal-body">
+        <p style="margin-top:0; font-size:14px; color:var(--text);">
+          Extending access for <strong id="modalStudentName"></strong> in <strong id="modalProgramName"></strong>.
+        </p>
+        <p class="small muted" style="margin-bottom:16px;">
+          Current Expiry: <span id="modalCurrentExpiry"></span>
+        </p>
+
+        <label style="display:block; font-weight:600; font-size:13px; margin-bottom:6px;">Add Duration
+          <select name="extend_days" class="input" style="width:100%; margin-top:4px;">
+            <option value="30" selected>30 Days (1 Month)</option>
+            <option value="60">60 Days (2 Months)</option>
+            <option value="90">90 Days (1 Quarter)</option>
+            <option value="180">180 Days (6 Months)</option>
+            <option value="365">365 Days (1 Year)</option>
+          </select>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" id="cancelExtendModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Confirm Extension</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script src="/assets/app.js"></script>
+<script>
+document.querySelectorAll('.btn-extend').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('modalUserId').value = btn.dataset.uid;
+    document.getElementById('modalProgramId').value = btn.dataset.pid;
+    document.getElementById('modalStudentName').textContent = btn.dataset.sname;
+    document.getElementById('modalProgramName').textContent = btn.dataset.pname;
+    document.getElementById('modalCurrentExpiry').textContent = btn.dataset.expiry;
+    document.getElementById('extendModal').classList.add('open');
+  });
+});
+
+document.getElementById('closeExtendModal')?.addEventListener('click', () => {
+  document.getElementById('extendModal').classList.remove('open');
+});
+document.getElementById('cancelExtendModal')?.addEventListener('click', () => {
+  document.getElementById('extendModal').classList.remove('open');
+});
+</script>
 </body>
 </html>

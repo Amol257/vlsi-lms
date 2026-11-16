@@ -31,6 +31,14 @@ $active_tab = $active_tab ?? 'batches';
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 10l5-5v14l-5-5M4 6h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>
       <span>Webinars</span>
     </a>
+    <a href="/student/live.php" class="<?= $active_tab === 'live' ? 'on' : '' ?>">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+      <span>Live Classes</span>
+    </a>
+    <a href="/student/fees.php" class="<?= $active_tab === 'fees' ? 'on' : '' ?>">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      <span>Fees &amp; Receipts</span>
+    </a>
   </nav>
   <div class="sidebar-footer">
     <a href="/logout.php" style="display: flex; align-items: center; gap: 8px; color: #f87171; font-weight: 500;">

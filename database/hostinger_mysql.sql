@@ -84,7 +84,9 @@ CREATE TABLE IF NOT EXISTS `enrollments` (
   `user_id` int(11) NOT NULL,
   `program_id` int(11) NOT NULL,
   `status` enum('active','expired','revoked') NOT NULL DEFAULT 'active',
-  `source` enum('razorpay','admin','import') NOT NULL DEFAULT 'admin',
+  `fee_model` enum('one_time','monthly') NOT NULL DEFAULT 'monthly',
+  `reminder_stage` tinyint(4) NOT NULL DEFAULT 0,
+  `source` enum('razorpay','admin','import','website','offline') NOT NULL DEFAULT 'admin',
   `payment_id` varchar(128) DEFAULT NULL,
   `starts_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `expires_at` timestamp NULL DEFAULT NULL,
@@ -241,13 +243,43 @@ CREATE TABLE IF NOT EXISTS `payments` (
   `razorpay_order_id` varchar(128) DEFAULT NULL,
   `razorpay_payment_id` varchar(128) DEFAULT NULL,
   `amount_inr` int(11) NOT NULL,
-  `status` enum('created','paid','failed','refunded') NOT NULL DEFAULT 'created',
+  `method` enum('cash','upi','bank','other') NOT NULL DEFAULT 'upi',
+  `reference` varchar(128) DEFAULT NULL,
+  `paid_on` date DEFAULT NULL,
+  `days_granted` smallint(6) NOT NULL DEFAULT 30,
+  `received_by` int(11) DEFAULT NULL,
+  `note` varchar(255) DEFAULT NULL,
+  `status` enum('created','paid','failed','refunded','pending','confirmed') NOT NULL DEFAULT 'confirmed',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_pay_user` (`user_id`),
   KEY `idx_pay_prog` (`program_id`),
   CONSTRAINT `fk_pay_user` FOREIGN KEY (`user_id`) REFERENCES `lms_users` (`id`) ON DELETE RESTRICT,
-  CONSTRAINT `fk_pay_prog` FOREIGN KEY (`program_id`) REFERENCES `programs` (`id`) ON DELETE RESTRICT
+  CONSTRAINT `fk_pay_prog` FOREIGN KEY (`program_id`) REFERENCES `programs` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_pay_received_by` FOREIGN KEY (`received_by`) REFERENCES `lms_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- 14b. Payment Claims
+CREATE TABLE IF NOT EXISTS `payment_claims` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `program_id` int(11) NOT NULL,
+  `amount_inr` int(11) NOT NULL,
+  `method` enum('cash','upi','bank','other') NOT NULL DEFAULT 'upi',
+  `reference` varchar(128) NOT NULL,
+  `notes` text DEFAULT NULL,
+  `status` enum('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  `reviewed_by` int(11) DEFAULT NULL,
+  `reviewed_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_claim` (`user_id`, `reference`),
+  KEY `idx_claim_status` (`status`),
+  KEY `idx_claim_prog` (`program_id`),
+  CONSTRAINT `fk_claim_user` FOREIGN KEY (`user_id`) REFERENCES `lms_users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_claim_prog` FOREIGN KEY (`program_id`) REFERENCES `programs` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_claim_reviewer` FOREIGN KEY (`reviewed_by`) REFERENCES `lms_users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 15. Security Audit Log

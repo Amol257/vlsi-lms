@@ -45,6 +45,14 @@ $active_tab = $active_tab ?? 'dashboard';
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 10l5-5v14l-5-5M4 6h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>
       <span>Webinars</span>
     </a>
+    <a href="/admin/live_classes.php" class="<?= $active_tab === 'live_classes' ? 'on' : '' ?>">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+      <span>Live Classes</span>
+    </a>
+    <a href="/admin/payments.php" class="<?= $active_tab === 'payments' ? 'on' : '' ?>">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      <span>Payments &amp; Fees</span>
+    </a>
     <a href="/admin/enrolments.php" class="<?= $active_tab === 'enrolments' ? 'on' : '' ?>">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
       <span>Enrolments</span>

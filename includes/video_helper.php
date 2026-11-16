@@ -178,7 +178,7 @@ function lms_check_video_access(array $user, int $video_id, ?PDO $pdo = null): a
     try {
         $stmt = $pdo->prepare("SELECT v.*, p.title as program_title, p.slug as program_slug 
             FROM videos v 
-            JOIN programs p ON v.program_id = p.id 
+            LEFT JOIN programs p ON v.program_id = p.id 
             WHERE v.id = ? LIMIT 1");
         $stmt->execute([$video_id]);
         $video = $stmt->fetch();
@@ -202,12 +202,9 @@ function lms_check_video_access(array $user, int $video_id, ?PDO $pdo = null): a
             return ['allowed' => true, 'video' => $video, 'reason' => 'trial_access'];
         }
 
-        // Check active, unexpired enrollment in program
-        $enroll_stmt = $pdo->prepare("SELECT id FROM enrollments 
-            WHERE user_id = ? AND program_id = ? AND status = 'active' 
-            AND (expires_at IS NULL OR expires_at > NOW()) LIMIT 1");
-        $enroll_stmt->execute([$user['id'], $video['program_id']]);
-        if ($enroll_stmt->fetch()) {
+        // Check active, valid enrollment in program (grace-period aware)
+        require_once __DIR__ . '/fee_helper.php';
+        if (lms_user_has_valid_enrollment((int)$user['id'], (int)$video['program_id'], $pdo)) {
             return ['allowed' => true, 'video' => $video, 'reason' => 'enrolled_access'];
         }
 
@@ -291,6 +288,68 @@ function lms_get_video_storage_dir(): string {
     }
 
     return dirname(__DIR__) . '/lms_storage/hls';
+}
+
+/**
+ * Resolves and normalizes the HLS video directory on disk.
+ * Handles Windows zip backslash extraction artifacts (e.g. "d31b...\index.m3u8")
+ * and folder naming mismatches (e.g. "hls_free_lecture_d31b" -> "d31b7a2dd5922df913a90b0bf2874e34").
+ */
+function lms_resolve_hls_file_path(string $hls_dir, string $filename): ?string {
+    $storage_base = lms_get_video_storage_dir();
+    $clean_hls = basename($hls_dir);
+    $clean_file = basename($filename);
+
+    // 1. Standard expected path
+    $standard = $storage_base . '/' . $clean_hls . '/' . $clean_file;
+    if (file_exists($standard)) {
+        return $standard;
+    }
+
+    // 2. Check if files were extracted with backslashes in filename
+    if (is_dir($storage_base)) {
+        $prefix = substr($clean_hls, 0, 8);
+        $dirs = scandir($storage_base);
+        if ($dirs !== false) {
+            foreach ($dirs as $entry) {
+                if ($entry === '.' || $entry === '..') {
+                    continue;
+                }
+                $entry_path = $storage_base . '/' . $entry;
+                if (!is_dir($entry_path)) {
+                    continue;
+                }
+
+                if ($entry === $clean_hls || str_contains($entry, $prefix)) {
+                    if (file_exists($entry_path . '/' . $clean_file)) {
+                        return $entry_path . '/' . $clean_file;
+                    }
+
+                    $backslash_file = $entry_path . '/' . $clean_hls . '\\' . $clean_file;
+                    if (file_exists($backslash_file)) {
+                        $target_dir = $storage_base . '/' . $clean_hls;
+                        if (!is_dir($target_dir)) {
+                            @mkdir($target_dir, 0755, true);
+                        }
+                        $sub_files = scandir($entry_path);
+                        if ($sub_files !== false) {
+                            foreach ($sub_files as $sf) {
+                                if (str_starts_with($sf, $clean_hls . '\\')) {
+                                    $real_name = substr($sf, strlen($clean_hls . '\\'));
+                                    @rename($entry_path . '/' . $sf, $target_dir . '/' . $real_name);
+                                }
+                            }
+                        }
+                        if (file_exists($target_dir . '/' . $clean_file)) {
+                            return $target_dir . '/' . $clean_file;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return null;
 }
 
 /**

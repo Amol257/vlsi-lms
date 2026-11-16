@@ -64,11 +64,8 @@ if ($pdo && $video_id > 0) {
             if ($student['role'] === 'admin' || $student['role'] === 'teacher') {
                 $is_enrolled = true;
             } else {
-                $enr_check = $pdo->prepare("SELECT id FROM enrollments WHERE user_id = ? AND program_id = ? AND status = 'active' AND (expires_at IS NULL OR expires_at > NOW()) LIMIT 1");
-                $enr_check->execute([$student['id'], $video['program_id']]);
-                if ($enr_check->fetch()) {
-                    $is_enrolled = true;
-                }
+                require_once __DIR__ . '/../includes/fee_helper.php';
+                $is_enrolled = lms_user_has_valid_enrollment((int)$student['id'], (int)$video['program_id'], $pdo);
             }
 
             // Curriculum sidebar: Enrolled users see all approved videos; non-enrolled users see only trial previews
@@ -308,6 +305,7 @@ html, body {
     </header>
 
     <main class="content">
+      <?php include __DIR__ . '/../includes/fee_banner.php'; ?>
       <div class="grid-side align-start">
         <!-- VIDEO PLAYER MAIN CONTAINER -->
         <div>
