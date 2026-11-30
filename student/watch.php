@@ -106,7 +106,9 @@ if ($access_denied_reason === 'not_enrolled') {
     <body class="role-student">
       <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;">
         <div class="card" style="max-width: 520px; text-align: center; padding: 36px;">
-          <div style="font-size: 40px; margin-bottom: 10px;">🔒</div>
+          <div style="width: 52px; height: 52px; border-radius: 14px; background: var(--red-soft); color: var(--red); display: inline-grid; place-items: center; margin-bottom: 14px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
           <h2 style="margin-bottom: 10px;">Subscription Renewal Required</h2>
           <p style="color: var(--muted); margin-bottom: 24px; line-height: 1.6;">
             Your subscription for this program has expired or is inactive. Please renew your subscription to access paid lecture recordings and materials. Free lectures remain open on your dashboard.

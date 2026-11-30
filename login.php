@@ -105,9 +105,9 @@ $site_url = lms_config('app.site_url', 'https://learn.vlsiinsights.com');
         <input type="email" id="emailInput" name="email" placeholder="name@domain.com" required autofocus>
       </label>
       <label>
-        <div style="display: flex; justify-content: space-between;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
           <span>Password</span>
-          <a href="#" id="toggleForgot" style="font-size: 12px; color: var(--primary);">Forgot password?</a>
+          <a href="#" id="toggleForgot" style="font-size: 12.5px; color: var(--brand);">Forgot password?</a>
         </div>
         <input type="password" id="passInput" name="password" placeholder="Enter your password" required>
       </label>

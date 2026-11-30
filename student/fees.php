@@ -188,9 +188,9 @@ $preselected_program = (int)($_GET['program'] ?? 0);
       <!-- 1. FEE STATE BANNER -->
       <?php if ($fee_state['state'] === 'expired'): ?>
         <div class="state-banner expired">
-          <div style="font-size: 26px;">⚠️</div>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none;margin-top:2px;"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <div>
-            <h3 style="margin: 0 0 4px 0; color: #991b1b; font-size: 17px;">Monthly Access Expired</h3>
+            <h3 style="margin: 0 0 4px 0; color: var(--red); font-size: 17px;">Monthly Access Expired</h3>
             <p style="margin: 0; line-height: 1.5; font-size: 14px;">
               Your fee cycle has expired and the grace window has elapsed. Paid lecture recordings and live class access are temporarily locked. Free preview lectures remain accessible. Please transfer your monthly fee below to restore full access.
             </p>
@@ -198,9 +198,9 @@ $preselected_program = (int)($_GET['program'] ?? 0);
         </div>
       <?php elseif ($fee_state['state'] === 'grace'): ?>
         <div class="state-banner grace">
-          <div style="font-size: 26px;">⏳</div>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none;margin-top:2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           <div>
-            <h3 style="margin: 0 0 4px 0; color: #9a3412; font-size: 17px;">Grace Period Active (<?= $fee_state['days_left'] ?> Day<?= $fee_state['days_left'] == 1 ? '' : 's' ?> Remaining)</h3>
+            <h3 style="margin: 0 0 4px 0; color: var(--amber); font-size: 17px;">Grace Period Active (<?= $fee_state['days_left'] ?> Day<?= $fee_state['days_left'] == 1 ? '' : 's' ?> Remaining)</h3>
             <p style="margin: 0; line-height: 1.5; font-size: 14px;">
               Your fee cycle ended on <?= h($fee_state['due_date']) ?>. You are currently in the 3-day grace period. Access will be locked once grace days expire. Please clear your fee today.
             </p>
@@ -208,9 +208,9 @@ $preselected_program = (int)($_GET['program'] ?? 0);
         </div>
       <?php elseif ($fee_state['state'] === 'due_soon'): ?>
         <div class="state-banner due_soon">
-          <div style="font-size: 26px;">📅</div>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none;margin-top:2px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <div>
-            <h3 style="margin: 0 0 4px 0; color: #854d0e; font-size: 17px;">Next Fee Due Soon (<?= $fee_state['days_left'] ?> Day<?= $fee_state['days_left'] == 1 ? '' : 's' ?> Left)</h3>
+            <h3 style="margin: 0 0 4px 0; color: var(--amber); font-size: 17px;">Next Fee Due Soon (<?= $fee_state['days_left'] ?> Day<?= $fee_state['days_left'] == 1 ? '' : 's' ?> Left)</h3>
             <p style="margin: 0; line-height: 1.5; font-size: 14px;">
               Your next 30-day cycle fee is due on <b><?= h($fee_state['due_date']) ?></b>. Transfer offline and submit your claim to ensure uninterrupted classroom streaming.
             </p>
@@ -218,9 +218,9 @@ $preselected_program = (int)($_GET['program'] ?? 0);
         </div>
       <?php elseif ($fee_state['state'] === 'ok'): ?>
         <div class="state-banner ok">
-          <div style="font-size: 26px;">✓</div>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none;margin-top:2px;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
           <div>
-            <h3 style="margin: 0 0 4px 0; color: #166534; font-size: 17px;">Enrollment Access Active</h3>
+            <h3 style="margin: 0 0 4px 0; color: var(--green); font-size: 17px;">Enrollment Access Active</h3>
             <p style="margin: 0; line-height: 1.5; font-size: 14px;">
               Your monthly enrollment is active and fully verified. Next cycle renewal is due on <b><?= h($fee_state['due_date']) ?></b> (<?= $fee_state['days_left'] ?> days remaining).
             </p>
@@ -228,9 +228,9 @@ $preselected_program = (int)($_GET['program'] ?? 0);
         </div>
       <?php else: ?>
         <div class="state-banner none">
-          <div style="font-size: 26px;">ℹ️</div>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none;margin-top:2px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
           <div>
-            <h3 style="margin: 0 0 4px 0; color: #334155; font-size: 17px;">No Active Monthly Subscription</h3>
+            <h3 style="margin: 0 0 4px 0; color: var(--ink); font-size: 17px;">No Active Monthly Subscription</h3>
             <p style="margin: 0; line-height: 1.5; font-size: 14px;">
               You do not have an active paid program enrollment. You may watch our free preview lectures or enroll in one of our flagship programs below.
             </p>
