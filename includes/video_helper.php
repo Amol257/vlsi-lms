@@ -176,9 +176,10 @@ function lms_check_video_access(array $user, int $video_id, ?PDO $pdo = null): a
     }
 
     try {
-        $stmt = $pdo->prepare("SELECT v.*, p.title as program_title, p.slug as program_slug 
+        $stmt = $pdo->prepare("SELECT v.*, p.title as program_title, p.slug as program_slug, b.name as batch_name, b.code as batch_code
             FROM videos v 
             LEFT JOIN programs p ON v.program_id = p.id 
+            LEFT JOIN lms_batches b ON v.batch_id = b.id
             WHERE v.id = ? LIMIT 1");
         $stmt->execute([$video_id]);
         $video = $stmt->fetch();
@@ -197,7 +198,7 @@ function lms_check_video_access(array $user, int $video_id, ?PDO $pdo = null): a
             return ['allowed' => false, 'video' => null, 'reason' => 'unapproved_video'];
         }
 
-        // Free preview / trial video
+        // Free preview / trial video (accessible to any logged-in student without subscription)
         if (!empty($video['is_trial'])) {
             return ['allowed' => true, 'video' => $video, 'reason' => 'trial_access'];
         }
@@ -205,6 +206,10 @@ function lms_check_video_access(array $user, int $video_id, ?PDO $pdo = null): a
         // Check active, valid enrollment in program (grace-period aware)
         require_once __DIR__ . '/fee_helper.php';
         if (lms_user_has_valid_enrollment((int)$user['id'], (int)$video['program_id'], $pdo)) {
+            // If video is scoped to a specific batch and student has a batch assigned, verify match
+            if (!empty($video['batch_id']) && !empty($user['batch_id']) && (int)$video['batch_id'] !== (int)$user['batch_id']) {
+                return ['allowed' => false, 'video' => null, 'reason' => 'wrong_batch'];
+            }
             return ['allowed' => true, 'video' => $video, 'reason' => 'enrolled_access'];
         }
 
@@ -288,6 +293,24 @@ function lms_get_video_storage_dir(): string {
     }
 
     return dirname(__DIR__) . '/lms_storage/hls';
+}
+
+/**
+ * Get direct MP4/MKV storage directory (lms_storage/videos).
+ */
+function lms_get_mp4_storage_dir(): string {
+    $home_storage = dirname(__DIR__, 3) . '/lms_storage/videos';
+    $home_parent = dirname($home_storage);
+    if (is_dir($home_parent) && is_writable($home_parent)) {
+        if (!is_dir($home_storage)) @mkdir($home_storage, 0755, true);
+        return $home_storage;
+    }
+
+    $local_storage = dirname(__DIR__) . '/lms_storage/videos';
+    if (!is_dir($local_storage)) {
+        @mkdir($local_storage, 0755, true);
+    }
+    return $local_storage;
 }
 
 /**
@@ -375,20 +398,22 @@ function lms_get_video_storage_usage(): array {
         }
     }
 
-    $dir = lms_get_video_storage_dir();
+    $dirs = [lms_get_video_storage_dir(), lms_get_mp4_storage_dir()];
     $total_bytes = 0;
-    if (is_dir($dir)) {
-        try {
-            $iterator = new RecursiveIteratorIterator(
-                new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS)
-            );
-            foreach ($iterator as $file) {
-                if ($file->isFile()) {
-                    $total_bytes += $file->getSize();
+    foreach ($dirs as $dir) {
+        if (is_dir($dir)) {
+            try {
+                $iterator = new RecursiveIteratorIterator(
+                    new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS)
+                );
+                foreach ($iterator as $file) {
+                    if ($file->isFile()) {
+                        $total_bytes += $file->getSize();
+                    }
                 }
+            } catch (\Throwable $e) {
+                error_log("Storage calculation error: " . $e->getMessage());
             }
-        } catch (\Throwable $e) {
-            error_log("Storage calculation error: " . $e->getMessage());
         }
     }
 

@@ -17,8 +17,10 @@ if ($pdo) {
                 ORDER BY ls.starts_at ASC");
             $classes = $stmt->fetchAll(PDO::FETCH_ASSOC);
         } else {
-            // Students only see classes for programs they are actively enrolled in
-            $stmt = $pdo->prepare("SELECT ls.*, p.title as program_title 
+            // Students see classes for programs they are enrolled in, with validity check
+            $grace_days = (int)lms_config('fees.grace_days', 3);
+            $stmt = $pdo->prepare("SELECT ls.*, p.title as program_title,
+                (e.expires_at IS NULL OR DATE_ADD(e.expires_at, INTERVAL ? DAY) > NOW()) AS has_valid_sub
                 FROM live_sessions ls 
                 JOIN programs p ON ls.program_id = p.id 
                 JOIN enrollments e ON e.program_id = p.id 
@@ -26,7 +28,7 @@ if ($pdo) {
                   AND e.user_id = ? 
                   AND e.status = 'active'
                 ORDER BY ls.starts_at ASC");
-            $stmt->execute([$student['id']]);
+            $stmt->execute([$grace_days, $student['id']]);
             $classes = $stmt->fetchAll(PDO::FETCH_ASSOC);
         }
     } catch (PDOException $e) {
@@ -121,9 +123,13 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
               </div>
 
               <div style="display: flex; flex-direction: column; gap: 8px; min-width: 160px; text-align: right;">
-                <button type="button" class="btn btn-primary btn-join-class" data-id="<?= (int)$c['id'] ?>" <?= $is_past ? 'disabled' : '' ?>>
-                  <?= $is_live ? 'Join Class Now' : ($is_upcoming ? 'Join Meeting' : 'Concluded') ?>
-                </button>
+                <?php if ($student['role'] === 'student' && empty($c['has_valid_sub'])): ?>
+                  <a href="/student/fees.php?expired=1&program=<?= (int)$c['program_id'] ?>" class="btn btn-danger btn-sm">Renew to Join</a>
+                <?php else: ?>
+                  <button type="button" class="btn btn-primary btn-join-class" data-id="<?= (int)$c['id'] ?>" <?= $is_past ? 'disabled' : '' ?>>
+                    <?= $is_live ? 'Join Class Now' : ($is_upcoming ? 'Join Meeting' : 'Concluded') ?>
+                  </button>
+                <?php endif; ?>
                 <?php if (!empty($c['classroom_url']) && filter_var($c['classroom_url'], FILTER_VALIDATE_URL)): ?>
                   <a href="<?= h($c['classroom_url']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline" style="text-align: center;">
                     Google Classroom &rarr;

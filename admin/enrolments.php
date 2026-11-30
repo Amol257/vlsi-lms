@@ -74,17 +74,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
         $days = (int)($_POST['duration_days'] ?? $cycle_days);
 
         if ($user_id > 0 && $program_id > 0) {
-            $res = lms_extend_enrollment($user_id, $program_id, $days, $pdo);
-            if ($res['success']) {
+            $ok = lms_extend_enrollment($pdo, $user_id, $program_id, $days, 'admin');
+            if ($ok) {
+                $exp_stmt = $pdo->prepare("SELECT expires_at FROM enrollments WHERE user_id = ? AND program_id = ? LIMIT 1");
+                $exp_stmt->execute([$user_id, $program_id]);
+                $new_exp = $exp_stmt->fetchColumn() ?: 'N/A';
                 lms_audit_log($admin['id'], 'grant_enrollment', 'enrollments', null, [
                     'user_id' => $user_id,
                     'program_id' => $program_id,
                     'duration_days' => $days,
-                    'expires_at' => $res['expires_at']
+                    'expires_at' => $new_exp
                 ]);
-                $notice = "Program access granted successfully until " . $res['expires_at'] . ".";
+                $notice = "Program access granted successfully until " . $new_exp . ".";
             } else {
-                $error = 'Failed to grant access: ' . ($res['error'] ?? 'Unknown error');
+                $error = 'Failed to grant access.';
             }
         } else {
             $error = 'Please select both a student and a program.';
@@ -95,17 +98,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
         $days = (int)($_POST['extend_days'] ?? $cycle_days);
 
         if ($user_id > 0 && $program_id > 0) {
-            $res = lms_extend_enrollment($user_id, $program_id, $days, $pdo);
-            if ($res['success']) {
+            $ok = lms_extend_enrollment($pdo, $user_id, $program_id, $days, 'admin');
+            if ($ok) {
+                $exp_stmt = $pdo->prepare("SELECT expires_at FROM enrollments WHERE user_id = ? AND program_id = ? LIMIT 1");
+                $exp_stmt->execute([$user_id, $program_id]);
+                $new_exp = $exp_stmt->fetchColumn() ?: 'N/A';
                 lms_audit_log($admin['id'], 'extend_enrollment', 'enrollments', null, [
                     'user_id' => $user_id,
                     'program_id' => $program_id,
                     'days_added' => $days,
-                    'new_expires_at' => $res['expires_at']
+                    'new_expires_at' => $new_exp
                 ]);
-                $notice = "Enrollment successfully extended until " . $res['expires_at'] . ".";
+                $notice = "Enrollment successfully extended until " . $new_exp . ".";
             } else {
-                $error = 'Failed to extend access: ' . ($res['error'] ?? 'Unknown error');
+                $error = 'Failed to extend access.';
             }
         } else {
             $error = 'Invalid enrollment parameters.';

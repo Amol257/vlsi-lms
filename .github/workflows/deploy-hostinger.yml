@@ -1,0 +1,41 @@
+name: Deploy VLSI LMS to Hostinger (learn.vlsiinsights.com)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync code to Hostinger via FTPS (preserving videos & config)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.HOSTINGER_FTP_SERVER }}
+          username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          server-dir: ${{ secrets.HOSTINGER_LEARN_DIR || '/public_html/learn/' }}
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            config.local.php
+            lms_storage/**
+            media/**
+            scratch/**
+            tests/**
+            docs/**
+            tools/**
+            database/**
+            auth/dev_login.php
+            admin/diagnostics_ip.php
+            *.mp4
+            *.mkv
+            *.zip
+            list.md

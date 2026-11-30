@@ -119,11 +119,13 @@ try {
     $already_enrolled = ($existing_enr && $existing_enr['status'] === 'active');
 
     // 8. Idempotent Grant or Extend Enrollment using fee_helper
-    $ext_res = lms_extend_enrollment($user_id, (int)$program['id'], $duration_days, $pdo);
-    if (!$ext_res['success']) {
-        throw new Exception($ext_res['error'] ?? 'Enrollment extension failed');
+    $ext_ok = lms_extend_enrollment($pdo, $user_id, (int)$program['id'], $duration_days, $source);
+    if (!$ext_ok) {
+        throw new Exception('Enrollment extension failed');
     }
-    $expires_at = $ext_res['expires_at'];
+    $exp_stmt = $pdo->prepare("SELECT expires_at FROM enrollments WHERE user_id = ? AND program_id = ? LIMIT 1");
+    $exp_stmt->execute([$user_id, (int)$program['id']]);
+    $expires_at = $exp_stmt->fetchColumn() ?: null;
 
     // Update source if provided
     if ($source !== 'import') {

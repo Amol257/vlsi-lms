@@ -1,4 +1,4 @@
-﻿/**
+/**
  * VLSI LMS : APPLICATION LOGIC
  * Sidebar navigation drawer and table filtering utilities
  */

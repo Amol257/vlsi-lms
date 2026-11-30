@@ -168,6 +168,11 @@ $preselected_program = (int)($_GET['program'] ?? 0);
     </header>
 
     <main class="content">
+      <?php if (!empty($_GET['expired'])): ?>
+        <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:12px 16px;border-radius:8px;margin-bottom:16px;font-weight:500;">
+          Subscription required: Please renew or submit your fee payment below to unlock paid lectures and live classes. Free preview lectures remain available on your <a href="/student/index.php" style="color:#991b1b;text-decoration:underline;">Dashboard</a>.
+        </div>
+      <?php endif; ?>
       <?php if (!empty($notice)): ?>
         <div style="background: #ecfdf5; color: #047857; padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;">
           <?= h($notice) ?>

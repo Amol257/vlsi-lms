@@ -68,17 +68,21 @@ if ($pdo && $video_id > 0) {
                 $is_enrolled = lms_user_has_valid_enrollment((int)$student['id'], (int)$video['program_id'], $pdo);
             }
 
-            // Curriculum sidebar: Enrolled users see all approved videos; non-enrolled users see only trial previews
+            // Curriculum sidebar: Enrolled users see all approved videos for their batch/program; non-enrolled see only free lectures
             if ($is_enrolled) {
-                $list_stmt = $pdo->prepare("SELECT id, title, duration_sec, is_trial FROM videos WHERE program_id = ? AND status = 'approved' ORDER BY sort_order ASC, id ASC");
-                $list_stmt->execute([$video['program_id']]);
+                $stu_batch = !empty($student['batch_id']) ? (int)$student['batch_id'] : 0;
+                $list_stmt = $pdo->prepare("SELECT id, title, duration_sec, is_trial FROM videos WHERE program_id = ? AND status = 'approved' AND (batch_id IS NULL OR batch_id = ? OR ? = 0) ORDER BY sort_order ASC, id ASC");
+                $list_stmt->execute([$video['program_id'], $stu_batch, $stu_batch]);
             } else {
                 $list_stmt = $pdo->prepare("SELECT id, title, duration_sec, is_trial FROM videos WHERE program_id = ? AND status = 'approved' AND is_trial = 1 ORDER BY sort_order ASC, id ASC");
                 $list_stmt->execute([$video['program_id']]);
             }
             $all_videos = $list_stmt->fetchAll();
 
-            $playlist_url = "/api/video_playlist.php?id=" . $video_id;
+            $video_format = $video['video_format'] ?? 'hls';
+            $playlist_url = ($video_format === 'mp4')
+                ? "/api/video_stream.php?id=" . $video_id
+                : "/api/video_playlist.php?id=" . $video_id;
         } catch (PDOException $e) {
             error_log("Watch page fetch error: " . $e->getMessage());
         }
@@ -87,9 +91,35 @@ if ($pdo && $video_id > 0) {
     }
 }
 
-// Redirect to fees page if denied access due to missing/expired enrollment
+// Show renewal gate if denied access due to missing/expired subscription
 if ($access_denied_reason === 'not_enrolled') {
-    header("Location: /student/fees.php");
+    http_response_code(403);
+    ?>
+    <!doctype html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Subscription Renewal Required - VLSI LMS</title>
+      <link rel="stylesheet" href="/assets/style.css">
+    </head>
+    <body class="role-student">
+      <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;">
+        <div class="card" style="max-width: 520px; text-align: center; padding: 36px;">
+          <div style="font-size: 40px; margin-bottom: 10px;">🔒</div>
+          <h2 style="margin-bottom: 10px;">Subscription Renewal Required</h2>
+          <p style="color: var(--muted); margin-bottom: 24px; line-height: 1.6;">
+            Your subscription for this program has expired or is inactive. Please renew your subscription to access paid lecture recordings and materials. Free lectures remain open on your dashboard.
+          </p>
+          <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+            <a href="/student/fees.php?expired=1" class="btn btn-primary">Renew Subscription</a>
+            <a href="/student/index.php" class="btn btn-outline">Watch Free Lectures</a>
+          </div>
+        </div>
+      </div>
+    </body>
+    </html>
+    <?php
     exit;
 }
 
@@ -449,8 +479,21 @@ const VideoProvider = {
     }
   },
 
-  init(videoEl, sourceUrl, startSeconds) {
+  init(videoEl, sourceUrl, startSeconds, format) {
     this.hidePlayerError();
+    if (format === 'mp4') {
+      this.type = 'mp4';
+      videoEl.src = sourceUrl;
+      videoEl.addEventListener('loadedmetadata', () => {
+        if (startSeconds > 5) {
+          videoEl.currentTime = startSeconds;
+        }
+      });
+      videoEl.addEventListener('error', () => {
+        this.showPlayerError('Unable to load video file. Please refresh or check your subscription status.');
+      });
+      return;
+    }
     if (Hls.isSupported()) {
       this.hlsInstance = new Hls({
         debug: false,
@@ -536,6 +579,7 @@ const VideoProvider = {
 
 const videoEl = document.getElementById('lmsVideo');
 const playlistUrl = <?= json_encode($playlist_url) ?>;
+const videoFormat = <?= json_encode($video['video_format'] ?? 'hls') ?>;
 const resumeSeconds = <?= (int)$resume_pos ?>;
 const videoId = <?= (int)$video['id'] ?>;
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -546,7 +590,7 @@ document.getElementById('btnReloadPlayer')?.addEventListener('click', () => {
 });
 
 // Initialize Player via Provider Interface
-VideoProvider.init(videoEl, playlistUrl, resumeSeconds);
+VideoProvider.init(videoEl, playlistUrl, resumeSeconds, videoFormat);
 
 // Initialize Hardened Anti-Piracy and Screen-Capture Defense Engine (bypass window blur pause in embed mode)
 if (window.VLSI_AntiPiracy && !<?= $is_embed ? 'true' : 'false' ?>) {

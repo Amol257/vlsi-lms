@@ -148,7 +148,7 @@ try {
               </div>
               <div style="margin-top: 14px;">
                 <?php if ($is_expired): ?>
-                  <a href="/student/fees.php?program=<?= (int)$enr['program_id'] ?>" class="btn btn-outline btn-block" style="border-color: #d97706; color: #b45309;">Renew Fee Access</a>
+                  <a href="/student/fees.php?expired=1&program=<?= (int)$enr['program_id'] ?>" class="btn btn-outline btn-block" style="border-color: #dc2626; color: #b91c1c;">Renew Subscription to Access</a>
                 <?php else: ?>
                   <a href="/student/watch.php" class="btn btn-primary btn-block">Watch Program Lectures</a>
                 <?php endif; ?>

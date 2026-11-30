@@ -9,14 +9,13 @@ manifest.json
 # Upload and media directories
 storage/
 uploads/
-media/incoming/
-media/hls/*
-!media/hls/.gitkeep
+media/
 lms_storage/
 *.mp4
+*.mkv
+*.mov
 *.zip
 *.tar.gz
-*.mkv
 
 # System and editor files
 .DS_Store
