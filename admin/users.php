@@ -225,128 +225,6 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/assets/style.css">
-<style>
-/* Modal overlay and card styling */
-.modal-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(4px);
-  z-index: 1000;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-.modal-overlay.open {
-  display: flex;
-}
-.modal-dialog {
-  background: #ffffff;
-  border-radius: 12px;
-  width: 100%;
-  max-width: 520px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.08);
-  border: 1px solid var(--line, #e2e8f0);
-  overflow: hidden;
-  animation: modalFadeIn 0.18s ease-out;
-}
-@keyframes modalFadeIn {
-  from { opacity: 0; transform: scale(0.97) translateY(6px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-.modal-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--line, #e2e8f0);
-  background: #f8fafc;
-}
-.modal-head h3 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  color: #0f172a;
-}
-.modal-close {
-  background: transparent;
-  border: none;
-  font-size: 22px;
-  line-height: 1;
-  color: #64748b;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 6px;
-}
-.modal-close:hover {
-  background: #e2e8f0;
-  color: #0f172a;
-}
-.modal-body {
-  padding: 20px;
-}
-.modal-foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 20px;
-  border-top: 1px solid var(--line, #e2e8f0);
-  background: #f8fafc;
-}
-.form-row {
-  margin-bottom: 14px;
-}
-.form-row label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 6px;
-  color: #334155;
-}
-.form-row input, .form-row select {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 14px;
-  background: #ffffff;
-}
-.form-row input:focus, .form-row select:focus {
-  border-color: var(--brand, #0284c7);
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
-}
-.form-hint {
-  font-size: 11.5px;
-  color: #64748b;
-  margin-top: 4px;
-  display: block;
-}
-.filter-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  margin-bottom: 16px;
-}
-.filter-toolbar .search-box {
-  flex: 1;
-  min-width: 220px;
-}
-.filter-toolbar input, .filter-toolbar select {
-  padding: 8px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 13px;
-  background: #ffffff;
-}
-.action-btns {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-</style>
 </head>
 <body class="role-admin">
 <div class="shell">
@@ -355,8 +233,8 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
   <div class="main">
     <header class="topbar">
       <button class="icon-btn menu-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
-      <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-        <h1><?= ucfirst($role) ?>s Management</h1>
+      <h1><?= ucfirst($role) ?>s Management</h1>
+      <div class="top-user">
         <button type="button" class="btn btn-primary btn-sm" id="btnOpenAddModal">
           + Add New <?= ucfirst($role) ?>
         </button>
@@ -365,15 +243,11 @@ $active_tab = ($role === 'teacher') ? 'teachers' : 'students';
 
     <main class="content">
       <?php if (!empty($notice)): ?>
-        <div style="background: #ecfdf5; color: #047857; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; border: 1px solid #a7f3d0; font-weight: 500;">
-          <?= h($notice) ?>
-        </div>
+        <div class="alert alert-success"><?= h($notice) ?></div>
       <?php endif; ?>
 
       <?php if (!empty($error)): ?>
-        <div style="background: #fef2f2; color: #b91c1c; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; border: 1px solid #fecaca; font-weight: 500;">
-          <?= h($error) ?>
-        </div>
+        <div class="alert alert-danger"><?= h($error) ?></div>
       <?php endif; ?>
 
       <!-- FILTER & SEARCH TOOLBAR -->

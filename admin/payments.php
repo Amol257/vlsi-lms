@@ -255,83 +255,6 @@ $payments = $stmt->fetchAll();
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/assets/style.css">
-<style>
-.modal-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(2px);
-  z-index: 1000;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-.modal-overlay.open {
-  display: flex;
-}
-.modal-dialog {
-  background: #ffffff;
-  border-radius: 12px;
-  width: 100%;
-  max-width: 520px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
-}
-.modal-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--line);
-}
-.modal-head h3 {
-  margin: 0;
-  font-size: 17px;
-  color: var(--ink);
-}
-.modal-close {
-  background: none;
-  border: none;
-  font-size: 22px;
-  line-height: 1;
-  color: var(--muted);
-  cursor: pointer;
-}
-.modal-body {
-  padding: 20px;
-}
-.modal-foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 20px;
-  background: #f8fafc;
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 12px 12px;
-}
-.form-row {
-  margin-bottom: 14px;
-}
-.form-row label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-  margin-bottom: 6px;
-}
-.form-row input,
-.form-row select,
-.form-row textarea {
-  width: 100%;
-  padding: 8px 12px;
-  font-size: 14px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: #ffffff;
-  color: var(--ink);
-  box-sizing: border-box;
-}
-</style>
 </head>
 <body class="role-admin">
 <div class="shell">
@@ -351,15 +274,11 @@ $payments = $stmt->fetchAll();
 
     <main class="content">
       <?php if (!empty($notice)): ?>
-        <div style="background: #ecfdf5; color: #047857; padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;">
-          <?= h($notice) ?>
-        </div>
+        <div class="alert alert-success"><?= h($notice) ?></div>
       <?php endif; ?>
 
       <?php if (!empty($error)): ?>
-        <div style="background: var(--red-soft); color: var(--red); padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;">
-          <?= h($error) ?>
-        </div>
+        <div class="alert alert-danger"><?= h($error) ?></div>
       <?php endif; ?>
 
       <!-- ADMIN-EDITABLE FEE & UPI SETTINGS -->

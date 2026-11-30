@@ -99,20 +99,18 @@ try {
           $pos = (int)$continue_video['position_sec'];
           $pct = $dur > 0 ? min(100, round(($pos / $dur) * 100)) : 0;
         ?>
-        <section class="card resume-hero" style="margin-bottom: 24px; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #fff; padding: 24px; border-radius: 12px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
-            <div style="max-width: 600px;">
-              <span class="badge" style="background: rgba(255,255,255,0.15); color: #fff; margin-bottom: 8px;">Continue Watching</span>
-              <h2 style="color: #fff; margin: 4px 0 8px 0; font-size: 20px;"><?= h($continue_video['video_title']) ?></h2>
-              <p style="color: #94a3b8; margin: 0; font-size: 14px;"><?= h($continue_video['program_title']) ?> | Resume at <?= gmdate("i:s", $pos) ?></p>
+        <section class="resume-hero">
+          <div style="max-width: 600px;">
+            <div class="resume-eyebrow">Continue Watching</div>
+            <h2><?= h($continue_video['video_title']) ?></h2>
+            <p class="resume-meta" style="margin:0;"><?= h($continue_video['program_title']) ?> &middot; Resume at <?= gmdate("i:s", $pos) ?></p>
+          </div>
+          <div style="min-width: 200px;">
+            <div class="small" style="color:var(--side-ink);">Watched <?= $pct ?>%</div>
+            <div class="resume-progress">
+              <div class="resume-progress-fill" style="width: <?= $pct ?>%;"></div>
             </div>
-            <div style="min-width: 180px;">
-              <span>Watched <?= $pct ?>%</span>
-              <div class="progress-bar-wrap" style="margin-top: 8px; height: 8px; background: rgba(255,255,255,0.2); border-radius: 4px; overflow: hidden;">
-                <div class="fill" style="width: <?= $pct ?>%; background: #38bdf8; height: 100%;"></div>
-              </div>
-              <a href="/student/watch.php?id=<?= (int)$continue_video['video_id'] ?>" class="btn btn-primary btn-sm" style="margin-top: 10px; display: inline-block;">Resume Watching</a>
-            </div>
+            <a href="/student/watch.php?id=<?= (int)$continue_video['video_id'] ?>" class="btn btn-primary btn-sm" style="margin-top: 12px;">Resume Watching &rarr;</a>
           </div>
         </section>
       <?php endif; ?>
@@ -120,12 +118,16 @@ try {
       <!-- ENROLLED PROGRAMS -->
       <h2>My Enrolled Programs</h2>
       <?php if (empty($enrolled_programs)): ?>
-        <div class="card" style="padding: 24px; margin-bottom: 24px; text-align: center;">
-          <p class="muted" style="margin: 0 0 12px 0;">You are not currently enrolled in any paid training programs.</p>
+        <div class="card empty-state">
+          <div class="empty-state-ic">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </div>
+          <h3>No Active Enrollments</h3>
+          <p>You are not currently enrolled in any paid training programs. Watch our free lectures below or browse available VLSI tracks.</p>
           <a href="/student/programs.php" class="btn btn-primary btn-sm">Explore VLSI Programs</a>
         </div>
       <?php else: ?>
-        <div class="grid-2" style="margin-bottom: 24px;">
+        <div class="grid-2 mb">
           <?php foreach ($enrolled_programs as $enr): ?>
             <?php 
               $is_expired = false;
@@ -134,29 +136,31 @@ try {
               }
             ?>
             <div class="card class-card">
-              <div class="card-head">
-                <span class="badge <?= $is_expired ? 'badge-amber' : 'badge-green' ?>">
-                  <?= $is_expired ? 'Renewal Due' : 'Active Enrollment' ?>
-                </span>
-                <span class="badge badge-grey"><?= h($enr['program_slug']) ?></span>
-              </div>
-              <h3><?= h($enr['program_title']) ?></h3>
-              <p class="muted small"><?= h($enr['program_desc'] ?? '') ?></p>
-              <div class="mini-stats" style="margin-top: 8px;">
-                <span class="mini-stat-item">
-                  <svg class="ic" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                  <?= (int)$enr['approved_videos_count'] ?> Recorded Lectures
-                </span>
-                <?php if (!empty($enr['expires_at'])): ?>
-                  <span class="mini-stat-item">
-                    <svg class="ic" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                    Valid until <?= h(substr($enr['expires_at'], 0, 10)) ?>
+              <div>
+                <div class="card-head">
+                  <span class="badge <?= $is_expired ? 'badge-amber' : 'badge-green' ?>">
+                    <?= $is_expired ? 'Renewal Due' : 'Active Enrollment' ?>
                   </span>
-                <?php endif; ?>
+                  <span class="badge badge-grey"><?= h($enr['program_slug']) ?></span>
+                </div>
+                <h3><?= h($enr['program_title']) ?></h3>
+                <p class="muted small" style="margin-top:4px;"><?= h($enr['program_desc'] ?? '') ?></p>
+                <div class="mini-stats">
+                  <span class="mini-stat-item">
+                    <svg class="ic" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    <?= (int)$enr['approved_videos_count'] ?> Recorded Lectures
+                  </span>
+                  <?php if (!empty($enr['expires_at'])): ?>
+                    <span class="mini-stat-item">
+                      <svg class="ic" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                      Valid until <?= h(substr($enr['expires_at'], 0, 10)) ?>
+                    </span>
+                  <?php endif; ?>
+                </div>
               </div>
-              <div style="margin-top: 14px;">
+              <div style="margin-top: 16px;">
                 <?php if ($is_expired): ?>
-                  <a href="/student/fees.php?expired=1&program=<?= (int)$enr['program_id'] ?>" class="btn btn-outline btn-block" style="border-color: var(--red); color: var(--red);">Renew Subscription to Access</a>
+                  <a href="/student/fees.php?expired=1&program=<?= (int)$enr['program_id'] ?>" class="btn btn-danger btn-block">Renew Subscription to Access</a>
                 <?php else: ?>
                   <a href="/student/watch.php?program=<?= (int)$enr['program_id'] ?>" class="btn btn-primary btn-block">Watch Program Lectures</a>
                 <?php endif; ?>

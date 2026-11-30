@@ -238,19 +238,6 @@ if ($pdo) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/assets/style.css">
-<style>
-.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); z-index: 1000; align-items: center; justify-content: center; padding: 16px; }
-.modal-overlay.open { display: flex; }
-.modal-dialog { background: #ffffff; border-radius: 12px; width: 100%; max-width: 520px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15); }
-.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
-.modal-head h3 { margin: 0; font-size: 17px; color: var(--ink); }
-.modal-close { background: none; border: none; font-size: 22px; line-height: 1; color: var(--muted); cursor: pointer; }
-.modal-body { padding: 20px; }
-.modal-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; background: #f8fafc; border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; }
-.form-row { margin-bottom: 14px; }
-.form-row label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
-.form-row input[type="text"], .form-row input[type="number"], .form-row select, .form-row textarea { width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--line); border-radius: 6px; background: #ffffff; color: var(--ink); box-sizing: border-box; }
-</style>
 </head>
 <body class="role-admin">
 <div class="shell">
@@ -267,30 +254,39 @@ if ($pdo) {
 
     <main class="content">
       <?php if (!empty($notice)): ?>
-        <div style="background: #ecfdf5; color: #047857; padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;"><?= h($notice) ?></div>
+        <div class="alert alert-success"><?= h($notice) ?></div>
       <?php endif; ?>
       <?php if (!empty($error)): ?>
-        <div style="background: var(--red-soft); color: var(--red); padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;"><?= h($error) ?></div>
+        <div class="alert alert-danger"><?= h($error) ?></div>
       <?php endif; ?>
 
       <!-- STORAGE QUOTA WIDGET -->
-      <section class="card" style="margin-bottom: 20px; padding: 20px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <section class="card">
+        <div class="row-between" style="margin-bottom: 12px;">
           <div>
-            <h3 style="margin: 0; font-size: 16px;">Hostinger Video Disk Storage Quota</h3>
+            <h3>Hostinger Video Disk Storage Quota</h3>
             <span class="small muted">HLS + MP4 recordings on your 100 GB Hostinger Premium plan</span>
           </div>
-          <div style="text-align: right;"><b><?= $used_gb ?> GB</b> / 100.00 GB (<?= $quota_percent ?>%)</div>
+          <div class="num"><b><?= $used_gb ?> GB</b> / 100.00 GB (<?= $quota_percent ?>%)</div>
         </div>
-        <div style="height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden;">
-          <div style="height: 100%; width: <?= min(100, $quota_percent) ?>%; background: <?= $quota_percent > 85 ? '#ef4444' : '#0284c7' ?>;"></div>
+        <div class="progress-bar-wrap" style="height: 8px; margin-top: 0;">
+          <div class="fill <?= $quota_percent > 85 ? 'danger' : '' ?>" style="width: <?= min(100, $quota_percent) ?>%;"></div>
         </div>
       </section>
 
-      <!-- DIRECT BROWSER MP4 UPLOAD (200-300 MB CHUNKED) -->
-      <section class="card" style="margin-bottom: 20px;">
-        <h3 style="margin: 0 0 6px 0; font-size: 16px;">Upload Daily Lecture Video (MP4 / MKV / WebM, 200-300 MB)</h3>
-        <p class="small muted" style="margin: 0 0 16px 0;">Admin uploads are published immediately. Assign to a specific batch or mark as a Free Lecture for all students.</p>
+      <!-- TABBED UPLOAD / IMPORT PANEL -->
+      <section class="card">
+        <div class="row-between mb">
+          <div>
+            <h3>Add Lecture Video</h3>
+            <p class="small muted" style="margin:4px 0 0;">Admin uploads are published immediately. Assign to a batch or mark as a Free Lecture.</p>
+          </div>
+          <div class="segmented-tabs" style="margin-bottom:0;" role="tablist">
+            <button type="button" id="vidTabDirect" class="seg-tab active" onclick="setAdminUploadTab('direct')">Direct Upload (MP4)</button>
+            <button type="button" id="vidTabFolder" class="seg-tab" onclick="setAdminUploadTab('folder')">FTP / Folder Import</button>
+          </div>
+        </div>
+
         <form id="adminChunkUploadForm" class="form">
           <div class="grid-2">
             <label>Lecture Title *
@@ -329,54 +325,61 @@ if ($pdo) {
           <label>Description (optional)
             <textarea id="upDesc" rows="2" placeholder="Topics covered..."></textarea>
           </label>
-          <div id="upProgressWrap" style="display:none;margin:10px 0;">
-            <div style="height:10px;background:#e2e8f0;border-radius:5px;overflow:hidden;">
-              <div id="upProgressBar" style="height:100%;width:0%;background:#0284c7;transition:width 0.2s;"></div>
+          <div id="upProgressWrap" style="display:none;margin:12px 0;">
+            <div class="progress-bar-wrap" style="height:8px;">
+              <div id="upProgressBar" class="fill" style="width:0%;transition:width 0.2s;"></div>
             </div>
             <small id="upProgressText" class="muted"></small>
           </div>
-          <button type="submit" id="btnChunkUpload" class="btn btn-primary btn-sm">Upload &amp; Publish Video</button>
+          <button type="submit" id="btnChunkUpload" class="btn btn-primary">Upload &amp; Publish Video</button>
         </form>
+
+        <div id="adminFolderImportWrap" class="grid-2" style="display:none;">
+          <div class="upi-box" style="margin-bottom:0;">
+            <h3 style="margin-bottom:4px;">Import Manual MP4 Folder</h3>
+            <p class="small muted">Drop MP4/MKV files into <code>media/incoming_mp4/</code> via Hostinger File Manager/FTP and ingest.</p>
+            <form method="post" class="form">
+              <?= csrf_field() ?>
+              <input type="hidden" name="action" value="scan_incoming_mp4">
+              <label>Program
+                <select name="program_id">
+                  <?php foreach ($programs as $p): ?><option value="<?= (int)$p['id'] ?>"><?= h($p['title']) ?></option><?php endforeach; ?>
+                </select>
+              </label>
+              <label>Batch
+                <select name="batch_id">
+                  <option value="">All Batches</option>
+                  <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option><?php endforeach; ?>
+                </select>
+              </label>
+              <label class="row-gap" style="cursor:pointer;"><input type="checkbox" name="is_trial" value="1"> Free Lecture</label>
+              <button type="submit" class="btn btn-outline btn-sm">Scan media/incoming_mp4/</button>
+            </form>
+          </div>
+
+          <div class="upi-box" style="margin-bottom:0;">
+            <h3 style="margin-bottom:4px;">Import Encrypted HLS Packages</h3>
+            <p class="small muted">Scan <code>media/incoming/</code> for HLS packages from <code>tools/package_video</code>.</p>
+            <form method="post" class="form">
+              <?= csrf_field() ?>
+              <input type="hidden" name="action" value="scan_incoming">
+              <label>Program
+                <select name="program_id">
+                  <?php foreach ($programs as $p): ?><option value="<?= (int)$p['id'] ?>"><?= h($p['title']) ?></option><?php endforeach; ?>
+                </select>
+              </label>
+              <label>Batch
+                <select name="batch_id">
+                  <option value="">All Batches</option>
+                  <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option><?php endforeach; ?>
+                </select>
+              </label>
+              <label class="row-gap" style="cursor:pointer;"><input type="checkbox" name="is_trial" value="1"> Free Lecture</label>
+              <button type="submit" class="btn btn-outline btn-sm">Scan media/incoming/</button>
+            </form>
+          </div>
+        </div>
       </section>
-
-      <!-- FOLDER SCAN CARDS (FTP / MANUAL UPLOAD FALLBACK) -->
-      <div class="grid-2" style="margin-bottom: 24px;">
-        <section class="card" style="margin-bottom:0;">
-          <h3 style="margin: 0 0 4px 0; font-size: 15px;">Import Manual MP4 Folder</h3>
-          <p class="small muted" style="margin: 0 0 12px 0;">Drop MP4/MKV files into <code>media/incoming_mp4/</code> via Hostinger File Manager/FTP and ingest.</p>
-          <form method="post" style="display:flex;flex-direction:column;gap:8px;">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="scan_incoming_mp4">
-            <select name="program_id">
-              <?php foreach ($programs as $p): ?><option value="<?= (int)$p['id'] ?>"><?= h($p['title']) ?></option><?php endforeach; ?>
-            </select>
-            <select name="batch_id">
-              <option value="">All Batches</option>
-              <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option><?php endforeach; ?>
-            </select>
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" name="is_trial" value="1"> Free Lecture</label>
-            <button type="submit" class="btn btn-outline btn-sm">Scan media/incoming_mp4/</button>
-          </form>
-        </section>
-
-        <section class="card" style="margin-bottom:0;">
-          <h3 style="margin: 0 0 4px 0; font-size: 15px;">Import Encrypted HLS Packages</h3>
-          <p class="small muted" style="margin: 0 0 12px 0;">Scan <code>media/incoming/</code> for HLS packages from <code>tools/package_video</code>.</p>
-          <form method="post" style="display:flex;flex-direction:column;gap:8px;">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="scan_incoming">
-            <select name="program_id">
-              <?php foreach ($programs as $p): ?><option value="<?= (int)$p['id'] ?>"><?= h($p['title']) ?></option><?php endforeach; ?>
-            </select>
-            <select name="batch_id">
-              <option value="">All Batches</option>
-              <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option><?php endforeach; ?>
-            </select>
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" name="is_trial" value="1"> Free Lecture</label>
-            <button type="submit" class="btn btn-outline btn-sm">Scan media/incoming/</button>
-          </form>
-        </section>
-      </div>
 
       <!-- VIDEOS TABLE -->
       <section class="card flush">
@@ -419,27 +422,28 @@ if ($pdo) {
                     </td>
                     <td>
                       <span class="badge <?= $v['status'] === 'approved' ? 'badge-green' : ($v['status'] === 'rejected' ? 'badge-red' : 'badge-amber') ?>">
-                        <?= strtoupper($v['status']) ?>
+                        <?= ucfirst($v['status']) ?>
                       </span>
                     </td>
-                    <td class="right" style="white-space: nowrap;">
+                    <td class="right nowrap">
+                      <div class="btn-group">
                       <?php if ($v['status'] === 'pending'): ?>
-                        <form method="post" style="display:inline;">
+                        <form method="post" class="inline">
                           <?= csrf_field() ?>
                           <input type="hidden" name="action" value="update_status">
                           <input type="hidden" name="video_id" value="<?= (int)$v['id'] ?>">
                           <input type="hidden" name="status" value="approved">
-                          <button type="submit" class="btn btn-sm btn-primary" style="margin-right:4px;">✓ Approve</button>
+                          <button type="submit" class="btn btn-sm btn-primary">Approve</button>
                         </form>
-                        <form method="post" style="display:inline;">
+                        <form method="post" class="inline">
                           <?= csrf_field() ?>
                           <input type="hidden" name="action" value="update_status">
                           <input type="hidden" name="video_id" value="<?= (int)$v['id'] ?>">
                           <input type="hidden" name="status" value="rejected">
-                          <button type="submit" class="btn btn-sm btn-danger" style="margin-right:4px;">Reject</button>
+                          <button type="submit" class="btn btn-sm btn-danger">Reject</button>
                         </form>
                       <?php endif; ?>
-                      <a href="/student/watch.php?id=<?= (int)$v['id'] ?>" class="btn btn-sm btn-outline" target="_blank" style="margin-right: 4px;">Preview</a>
+                      <a href="/student/watch.php?id=<?= (int)$v['id'] ?>" class="btn btn-sm btn-outline" target="_blank">Preview</a>
                       <button type="button" class="btn btn-sm btn-outline btn-edit-vid" 
                         data-id="<?= (int)$v['id'] ?>"
                         data-title="<?= h($v['title']) ?>"
@@ -448,11 +452,11 @@ if ($pdo) {
                         data-program="<?= (int)$v['program_id'] ?>"
                         data-batch="<?= (int)($v['batch_id'] ?? 0) ?>"
                         data-status="<?= h($v['status']) ?>"
-                        data-trial="<?= !empty($v['is_trial']) ? '1' : '0' ?>"
-                        style="margin-right: 4px;">Edit</button>
+                        data-trial="<?= !empty($v['is_trial']) ? '1' : '0' ?>">Edit</button>
                       <button type="button" class="btn btn-sm btn-danger btn-del-vid"
                         data-id="<?= (int)$v['id'] ?>"
                         data-title="<?= h($v['title']) ?>">Delete</button>
+                      </div>
                     </td>
                   </tr>
                 <?php endforeach; ?>
@@ -542,6 +546,12 @@ if ($pdo) {
 
 <script src="/assets/app.js"></script>
 <script>
+function setAdminUploadTab(tab) {
+  document.getElementById('adminChunkUploadForm').style.display = tab === 'direct' ? 'block' : 'none';
+  document.getElementById('adminFolderImportWrap').style.display = tab === 'folder' ? 'grid' : 'none';
+  document.getElementById('vidTabDirect').className = tab === 'direct' ? 'seg-tab active' : 'seg-tab';
+  document.getElementById('vidTabFolder').className = tab === 'folder' ? 'seg-tab active' : 'seg-tab';
+}
 function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
 function openModal(id) { document.getElementById(id)?.classList.add('open'); }
 document.querySelectorAll('[data-close-modal]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.closeModal)));

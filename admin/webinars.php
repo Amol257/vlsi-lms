@@ -90,41 +90,6 @@ if ($pdo) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/assets/style.css">
-<style>
-.modal-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(4px);
-  z-index: 1000;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-.modal-overlay.open { display: flex; }
-.modal-dialog {
-  background: #ffffff;
-  border-radius: 12px;
-  width: 100%;
-  max-width: 520px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
-  border: 1px solid var(--line, #e2e8f0);
-  overflow: hidden;
-}
-.modal-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--line, #e2e8f0);
-  background: #f8fafc;
-}
-.modal-head h3 { margin: 0; font-size: 17px; }
-.modal-close { background: transparent; border: none; font-size: 20px; cursor: pointer; }
-.modal-body { padding: 20px; }
-.modal-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line, #e2e8f0); background: #f8fafc; }
-</style>
 </head>
 <body class="role-admin">
 <div class="shell">
@@ -141,42 +106,38 @@ include __DIR__ . '/../includes/sidebar_admin.php';
 
     <main class="content">
       <?php if (!empty($notice)): ?>
-        <div style="background: #ecfdf5; color: #047857; padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;">
-          <?= h($notice) ?>
-        </div>
+        <div class="alert alert-success"><?= h($notice) ?></div>
       <?php endif; ?>
 
       <?php if (!empty($error)): ?>
-        <div style="background: var(--red-soft); color: var(--red); padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;">
-          <?= h($error) ?>
-        </div>
+        <div class="alert alert-danger"><?= h($error) ?></div>
       <?php endif; ?>
 
       <!-- CREATE NEW WEBINAR CARD -->
-      <section class="card" style="margin-bottom: 24px;">
-        <h2 style="margin-top: 0; font-size: 18px;">Schedule New Google Meet Webinar</h2>
-        <form method="post" class="form" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+      <section class="card">
+        <h2>Schedule New Google Meet Webinar</h2>
+        <form method="post" class="form grid-2">
           <?= csrf_field() ?>
           <input type="hidden" name="action" value="create">
 
-          <label style="grid-column: span 2;">Webinar Title
+          <label class="span-2">Webinar Title
             <input type="text" name="title" required placeholder="e.g. Masterclass: Advanced Signoff Timing and ECO Fixing">
           </label>
 
           <label>Scheduled Start Time (Asia/Kolkata IST, UTC+05:30)
             <input type="datetime-local" name="starts_at" required>
-            <small class="muted" style="display:block; margin-top:4px;">Timezone: Indian Standard Time (Asia/Kolkata)</small>
+            <small class="form-hint">Timezone: Indian Standard Time (Asia/Kolkata)</small>
           </label>
 
           <label>Google Meet URL (Strictly Validated)
             <input type="url" name="meet_url" required placeholder="https://meet.google.com/abc-defg-hij">
           </label>
 
-          <label style="grid-column: span 2;">Description and Agenda (Optional)
+          <label class="span-2">Description and Agenda (Optional)
             <textarea name="description" rows="3" placeholder="Overview of session objectives, prerequisites, and speaker background..."></textarea>
           </label>
 
-          <div style="grid-column: span 2;">
+          <div class="span-2">
             <button type="submit" class="btn btn-primary">Schedule Webinar</button>
           </div>
         </form>

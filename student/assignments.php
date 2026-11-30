@@ -146,10 +146,10 @@ if ($pdo) {
     <main class="content">
       <?php include __DIR__ . '/../includes/fee_banner.php'; ?>
       <?php if ($notice): ?>
-        <div style="background: var(--green-soft); color: var(--green); padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;"><?= h($notice) ?></div>
+        <div class="alert alert-success"><?= h($notice) ?></div>
       <?php endif; ?>
       <?php if ($error): ?>
-        <div style="background: var(--red-soft); color: var(--red); padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;"><?= h($error) ?></div>
+        <div class="alert alert-danger"><?= h($error) ?></div>
       <?php endif; ?>
 
       <!-- LECTURE NOTES & PDFs -->
@@ -232,7 +232,7 @@ if ($pdo) {
                       <?php endif; ?>
                     </td>
                     <td class="right">
-                      <form method="post" enctype="multipart/form-data" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;">
+                      <form method="post" enctype="multipart/form-data" class="row-gap" style="justify-content:flex-end;">
                         <?= csrf_field() ?>
                         <input type="hidden" name="resource_id" value="<?= (int)$a['id'] ?>">
                         <input type="file" name="submission_file" required style="font-size:12px;max-width:170px;">

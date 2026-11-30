@@ -123,7 +123,7 @@ $recent_views = $stmt->fetchAll();
                     <td><?= h($l['program_title'] ?? 'General') ?></td>
                     <td><?= h($l['uploader_name'] ?? 'Instructor') ?></td>
                     <td class="small muted"><?= h(substr($l['created_at'], 0, 16)) ?></td>
-                    <td><span class="badge badge-amber"><?= strtoupper($l['status']) ?></span></td>
+                    <td><span class="badge badge-amber"><?= ucfirst($l['status']) ?></span></td>
                     <td class="right">
                       <a href="videos.php" class="btn btn-sm btn-primary">Review in Video Library</a>
                     </td>
@@ -170,10 +170,10 @@ $recent_views = $stmt->fetchAll();
                     <td><b><?= h($v['student_name']) ?></b><div class="small muted"><?= h($v['student_email']) ?></div></td>
                     <td><?= h($v['video_title']) ?></td>
                     <td>
-                      <div style="display:flex; align-items:center; gap:8px;">
+                      <div class="row-gap">
                         <span><?= $pct ?>%</span>
-                        <div class="progress-bar-wrap" style="width: 80px; margin: 0; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden;">
-                          <div class="fill" style="width: <?= $pct ?>%; background: #0284c7; height: 100%;"></div>
+                        <div class="progress-bar-wrap" style="width: 80px; margin: 0;">
+                          <div class="fill" style="width: <?= $pct ?>%;"></div>
                         </div>
                       </div>
                     </td>

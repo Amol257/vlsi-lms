@@ -16,18 +16,18 @@ $supabase_anon_key = lms_config('supabase.anon_key');
 <script src="/assets/vendor/supabase.min.js" integrity="sha384-o2Uz8M8jf3RRbNF9dFLYtjA2ohqUgp6vUxr43Uzvt8MJkkLNvpXvLCUVbWh+cadK" crossorigin="anonymous"></script>
 </head>
 <body class="auth-body">
-<div class="auth-wrap">
-  <div class="auth-card" style="text-align: center; max-width: 440px; margin: 40px auto;">
+<div class="auth-center">
+  <div class="auth-card" style="text-align: center;">
     <h2 id="statusTitle">Authenticating...</h2>
     <p id="statusMsg" class="muted">Verifying your credentials with Supabase.</p>
-    <div id="spinner" style="margin: 20px 0;">
-      <svg width="36" height="36" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" style="animation: spin 1s linear infinite;">
+    <div id="spinner" style="margin: 20px 0; color: var(--brand);">
+      <svg width="36" height="36" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" style="animation: spin 1s linear infinite;" aria-hidden="true">
         <circle cx="12" cy="12" r="10" stroke-opacity="0.25"/>
         <path d="M12 2a10 10 0 0 1 10 10" />
       </svg>
     </div>
-    <div id="errorBox" style="display:none; background: var(--red-soft); color: var(--red); padding: 12px; border-radius: 8px; font-weight: 500; margin-top: 14px;"></div>
-    <p style="margin-top: 20px;"><a href="/login.php" class="btn btn-sm">Return to Login</a></p>
+    <div id="errorBox" class="alert alert-danger" style="display:none; justify-content:center;"></div>
+    <p class="mt"><a href="/login.php" class="btn btn-sm">Return to Login</a></p>
   </div>
 </div>
 

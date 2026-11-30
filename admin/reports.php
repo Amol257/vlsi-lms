@@ -83,10 +83,10 @@ try {
                     <td><b><?= h($r['student_name']) ?></b><div class="small muted"><?= h($r['student_email']) ?></div></td>
                     <td><?= h($r['video_title']) ?></td>
                     <td>
-                      <div style="display:flex; align-items:center; gap:8px;">
+                      <div class="row-gap">
                         <span><b><?= $pct ?>%</b></span>
-                        <div class="progress-bar-wrap" style="width: 100px; margin: 0; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden;">
-                          <div class="fill" style="width: <?= $pct ?>%; background: #0284c7; height: 100%;"></div>
+                        <div class="progress-bar-wrap" style="width: 100px; margin: 0;">
+                          <div class="fill" style="width: <?= $pct ?>%;"></div>
                         </div>
                       </div>
                     </td>
@@ -103,10 +103,10 @@ try {
         </div>
       </section>
 
-      <div style="margin-top: 32px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+      <div class="row-between mt mb">
         <div>
-          <h2 style="margin: 0 0 4px 0; font-size: 18px; color: #f87171; display: flex; align-items: center; gap: 8px;">
-            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color: #ef4444;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <h2 class="row-gap" style="margin: 0 0 4px 0; color: var(--red);">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             Anti-Piracy &amp; Screen Capture Alerts
           </h2>
           <span class="small muted">Real-time incident log: window blur, screenshot keys, DevTools, and capture attempts</span>
@@ -158,7 +158,7 @@ try {
                     <td class="font-mono small"><?= h($sv['ip']) ?></td>
                     <td>
                       <?php if ($sv['user_status'] === 'blocked'): ?>
-                        <span class="badge badge-red">BLOCKED</span>
+                        <span class="badge badge-red">Blocked</span>
                       <?php else: ?>
                         <span class="badge badge-green">Active</span>
                       <?php endif; ?>

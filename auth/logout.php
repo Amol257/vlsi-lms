@@ -24,15 +24,17 @@ if (!$is_confirmed) {
       <title>Sign Out Confirmation - VLSI LMS</title>
       <link rel="stylesheet" href="/assets/style.css">
     </head>
-    <body style="min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f8fafc; font-family: 'Inter', sans-serif;">
-      <div class="card" style="max-width: 420px; width: 100%; text-align: center; padding: 32px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); border-radius: 12px; background: #ffffff;">
-        <h2 style="font-size: 20px; margin-bottom: 8px;">Confirm Sign Out</h2>
-        <p style="color: #64748b; font-size: 14px; margin-bottom: 24px;">Are you sure you want to end your learning session on this device?</p>
-        <form method="POST" action="/auth/logout.php" style="display: flex; gap: 12px; justify-content: center;">
-          <?= csrf_field() ?>
-          <button type="submit" class="btn btn-primary" style="background: #ef4444; border-color: #ef4444; color: #fff; padding: 8px 18px; border-radius: 6px; font-weight: 500; cursor: pointer;">Yes, Sign Out</button>
-          <a href="javascript:history.back()" class="btn" style="padding: 8px 18px; border-radius: 6px; text-decoration: none; border: 1px solid #cbd5e1; color: #334155; font-weight: 500;">Cancel</a>
-        </form>
+    <body class="auth-body">
+      <div class="auth-center">
+        <div class="auth-card" style="text-align: center;">
+          <h1>Confirm Sign Out</h1>
+          <p class="muted mb">Are you sure you want to end your learning session on this device?</p>
+          <form method="POST" action="/auth/logout.php" class="btn-group" style="justify-content: center;">
+            <?= csrf_field() ?>
+            <button type="submit" class="btn btn-danger">Yes, Sign Out</button>
+            <a href="javascript:history.back()" class="btn btn-outline">Cancel</a>
+          </form>
+        </div>
       </div>
     </body>
     </html>

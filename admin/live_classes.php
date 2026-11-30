@@ -150,41 +150,6 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/assets/style.css">
-<style>
-.modal-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(4px);
-  z-index: 1000;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-.modal-overlay.open { display: flex; }
-.modal-dialog {
-  background: #ffffff;
-  border-radius: 12px;
-  width: 100%;
-  max-width: 540px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
-  border: 1px solid var(--line, #e2e8f0);
-  overflow: hidden;
-}
-.modal-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--line, #e2e8f0);
-  background: #f8fafc;
-}
-.modal-head h3 { margin: 0; font-size: 17px; }
-.modal-close { background: transparent; border: none; font-size: 20px; cursor: pointer; }
-.modal-body { padding: 20px; }
-.modal-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line, #e2e8f0); background: #f8fafc; }
-</style>
 </head>
 <body class="role-admin">
 <div class="shell">
@@ -204,15 +169,11 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
 
     <main class="content">
       <?php if (!empty($notice)): ?>
-        <div style="background: #ecfdf5; color: #047857; padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;">
-          <?= h($notice) ?>
-        </div>
+        <div class="alert alert-success"><?= h($notice) ?></div>
       <?php endif; ?>
 
       <?php if (!empty($error)): ?>
-        <div style="background: var(--red-soft); color: var(--red); padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;">
-          <?= h($error) ?>
-        </div>
+        <div class="alert alert-danger"><?= h($error) ?></div>
       <?php endif; ?>
 
       <!-- CLASSES TABLE -->
@@ -353,7 +314,7 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
           </select>
         </label>
 
-        <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px;">
+        <div class="grid-2">
           <label>Scheduled Start Time (IST) *
             <input type="datetime-local" name="starts_at" id="addStartsAt" required class="input" style="width:100%; margin-top:4px;">
           </label>
@@ -414,7 +375,7 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
           </select>
         </label>
 
-        <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px;">
+        <div class="grid-2">
           <label>Scheduled Start Time (IST) *
             <input type="datetime-local" name="starts_at" id="editStartsAt" required class="input" style="width:100%; margin-top:4px;">
           </label>

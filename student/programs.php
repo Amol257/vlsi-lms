@@ -96,11 +96,11 @@ try {
               <?php endif; ?>
             </div>
 
-            <div style="border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; display: flex; flex-direction: column; gap: 8px;">
               <?php if ($is_enrolled && !$is_expired): ?>
                 <a href="/student/watch.php?program=<?= (int)$p['id'] ?>" class="btn btn-primary btn-block">Watch Program Lectures</a>
               <?php elseif ($is_enrolled && $is_expired): ?>
-                <a href="/student/fees.php?program=<?= (int)$p['id'] ?>" class="btn btn-primary btn-block" style="background: #d97706; border-color: #d97706;">Renew Program Access</a>
+                <a href="/student/fees.php?program=<?= (int)$p['id'] ?>" class="btn btn-warning btn-block">Renew Program Access</a>
               <?php else: ?>
                 <a href="/student/fees.php?program=<?= (int)$p['id'] ?>" class="btn btn-primary btn-block">Enroll in Program</a>
               <?php endif; ?>

@@ -190,23 +190,23 @@ try {
 
     <main class="content">
       <?php if (!empty($error)): ?>
-        <div style="background: var(--red-soft); color: var(--red); padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;"><?= h($error) ?></div>
+        <div class="alert alert-danger"><?= h($error) ?></div>
       <?php endif; ?>
 
-      <section class="card" style="margin-bottom: 20px;">
-        <div style="display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
-          <button type="button" id="tabMp4" class="btn btn-sm btn-primary" onclick="setMode('mp4')">Upload Video File (200-300 MB)</button>
-          <button type="button" id="tabRes" class="btn btn-sm btn-outline" onclick="setMode('resource')">Upload Notes / Lab PDF</button>
-          <button type="button" id="tabHls" class="btn btn-sm btn-outline" onclick="setMode('hls')">HLS Package (Server Folder)</button>
-          <button type="button" id="tabExt" class="btn btn-sm btn-outline" onclick="setMode('external')">External Reference Link</button>
+      <section class="card">
+        <div class="segmented-tabs" role="tablist">
+          <button type="button" id="tabMp4" class="seg-tab active" onclick="setMode('mp4')">Upload Video (200-300 MB)</button>
+          <button type="button" id="tabRes" class="seg-tab" onclick="setMode('resource')">Notes / Lab PDF</button>
+          <button type="button" id="tabHls" class="seg-tab" onclick="setMode('hls')">HLS Package</button>
+          <button type="button" id="tabExt" class="seg-tab" onclick="setMode('external')">External Link</button>
         </div>
 
         <!-- MODE 4: UPLOAD NOTES / LAB PDF (PENDING ADMIN APPROVAL) -->
         <form method="post" enctype="multipart/form-data" class="form" id="teacherResourceForm" style="display:none;">
           <?= csrf_field() ?>
           <input type="hidden" name="upload_type" value="resource">
-          <div style="background:var(--amber-soft);color:var(--amber);padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:13px;">
-            Teacher-uploaded Notes and Labs are saved as <strong>Pending Review</strong> until approved by Admin.
+          <div class="alert alert-warning">
+            <span>Teacher-uploaded Notes and Labs are saved as <strong>Pending Review</strong> until approved by Admin.</span>
           </div>
           <div class="grid-2">
             <label>Title *<input type="text" name="title" required placeholder="e.g. Verilog FSM Notes PDF"></label>
@@ -244,8 +244,8 @@ try {
 
         <!-- MODE 1: CHUNKED MP4 BROWSER UPLOAD -->
         <form id="teacherChunkForm" class="form">
-          <div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:13px;">
-            All teacher uploads are submitted as <strong>Pending Review</strong> and become visible to students once verified and approved by the Admin.
+          <div class="alert alert-warning">
+            <span>All teacher uploads are submitted as <strong>Pending Review</strong> and become visible to students once verified and approved by the Admin.</span>
           </div>
           <div class="grid-2">
             <label>Lecture Title *
@@ -280,9 +280,9 @@ try {
           <label>Description &amp; Topics Covered
             <textarea id="tMp4Desc" rows="3" placeholder="Brief outline of concepts covered..."></textarea>
           </label>
-          <div id="tProgressWrap" style="display:none;margin:10px 0;">
-            <div style="height:10px;background:#e2e8f0;border-radius:5px;overflow:hidden;">
-              <div id="tProgressBar" style="height:100%;width:0%;background:#0284c7;transition:width 0.2s;"></div>
+          <div id="tProgressWrap" style="display:none;margin:12px 0;">
+            <div class="progress-bar-wrap" style="height:8px;">
+              <div id="tProgressBar" class="fill" style="width:0%;transition:width 0.2s;"></div>
             </div>
             <small id="tProgressText" class="muted"></small>
           </div>
@@ -366,10 +366,10 @@ function setMode(mode) {
   const legacyForm = document.getElementById('uploadForm');
   const hlsDiv = document.getElementById('hlsFields');
   const extDiv = document.getElementById('externalFields');
-  document.getElementById('tabMp4').className = mode === 'mp4' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
-  document.getElementById('tabRes').className = mode === 'resource' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
-  document.getElementById('tabHls').className = mode === 'hls' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
-  document.getElementById('tabExt').className = mode === 'external' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
+  document.getElementById('tabMp4').className = mode === 'mp4' ? 'seg-tab active' : 'seg-tab';
+  document.getElementById('tabRes').className = mode === 'resource' ? 'seg-tab active' : 'seg-tab';
+  document.getElementById('tabHls').className = mode === 'hls' ? 'seg-tab active' : 'seg-tab';
+  document.getElementById('tabExt').className = mode === 'external' ? 'seg-tab active' : 'seg-tab';
 
   mp4Form.style.display = mode === 'mp4' ? 'block' : 'none';
   resForm.style.display = mode === 'resource' ? 'block' : 'none';

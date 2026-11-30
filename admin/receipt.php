@@ -81,7 +81,7 @@ body {
 .receipt-title {
   font-size: 20px;
   font-weight: 700;
-  color: #0284c7;
+  color: #007a61;
   margin: 0 0 6px 0;
 }
 .grid-meta {
@@ -144,13 +144,13 @@ table.line-items td {
 }
 .btn {
   padding: 8px 16px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  border: 1px solid #0284c7;
-  background: #0284c7;
-  color: #ffffff;
+  border: 1px solid #007a61;
+  background: #007a61;
+  color: #fbfbfd;
 }
 .btn-outline {
   background: #ffffff;
@@ -234,7 +234,7 @@ table.line-items td {
       </tr>
       <tr class="total-row">
         <td colspan="2" class="text-right">Total Paid:</td>
-        <td class="text-right" style="color: #0284c7;">INR <?= number_format($pay['amount_inr'], 2) ?></td>
+        <td class="text-right" style="color: #007a61;">INR <?= number_format($pay['amount_inr'], 2) ?></td>
       </tr>
     </tbody>
   </table>

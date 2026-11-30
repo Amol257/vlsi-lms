@@ -36,6 +36,7 @@ if ($pdo) {
       <button class="icon-btn menu-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
       <h1>Live Technical Webinars</h1>
       <div class="top-user">
+        <?php include __DIR__ . '/../includes/topbar_student_bell.php'; ?>
         <a href="/student/index.php" class="btn btn-sm">Back to Dashboard</a>
       </div>
     </header>
@@ -43,18 +44,19 @@ if ($pdo) {
     <main class="content">
       <?php include __DIR__ . '/../includes/fee_banner.php'; ?>
       <div style="max-width: 760px; margin: 0 auto;">
-        <section class="card" style="padding: 32px; border-radius: 12px;">
-          <div style="margin-bottom: 24px;">
-            <span class="badge badge-blue" style="margin-bottom: 8px;">Interactive Masterclass</span>
-            <h2 style="margin: 4px 0 8px 0; font-size: 22px;">Join Scheduled Live Webinar</h2>
+        <section class="card">
+          <div class="mb">
+            <span class="badge badge-blue">Interactive Masterclass</span>
+            <h2 style="margin: 8px 0 4px;">Join Scheduled Live Webinar</h2>
             <p class="muted" style="margin: 0;">Connect directly to our live Google Meet sessions with VLSI industry experts and instructors.</p>
           </div>
 
-          <div id="joinStatusAlert" style="display:none; padding: 12px 14px; border-radius: 8px; font-weight: 500; margin-bottom: 18px;"></div>
+          <div id="joinStatusAlert" class="alert" style="display:none;"></div>
 
           <?php if (empty($webinars)): ?>
-            <div style="padding: 24px; text-align: center; background: #f8fafc; border-radius: 8px; border: 1px dashed var(--line);">
-              <p class="muted" style="margin: 0;">There are no scheduled webinars at this time. Check back soon for upcoming sessions.</p>
+            <div class="empty-state">
+              <h3>No Scheduled Webinars</h3>
+              <p>There are no scheduled webinars at this time. Check back soon for upcoming sessions.</p>
             </div>
           <?php else: ?>
             <?php
@@ -72,10 +74,10 @@ if ($pdo) {
                   $selected_webinar_id = (int)$webinars[0]['id'];
               }
             ?>
-            <form id="joinWebinarForm" style="display: flex; flex-direction: column; gap: 18px;">
-              <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600;">
-                <span>Select Webinar Session (Scheduled in IST)</span>
-                <select id="webinarSelect" style="padding: 12px; font-size: 15px; border-radius: 8px; border: 1px solid var(--line); background: #ffffff;">
+            <form id="joinWebinarForm" class="form">
+              <label>
+                Select Webinar Session (Scheduled in IST)
+                <select id="webinarSelect">
                   <?php foreach ($webinars as $w): ?>
                     <?php
                       $starts_time = strtotime($w['starts_at']);
@@ -90,17 +92,17 @@ if ($pdo) {
                 </select>
               </label>
 
-              <div id="webinarDetailsBox" style="padding: 14px; background: #f8fafc; border-radius: 8px; border: 1px solid var(--line); font-size: 14px; color: var(--ink-2);">
-                <div id="webinarDescription">Select a session above to view details.</div>
+              <div id="webinarDetailsBox" class="upi-box" style="margin-bottom:16px;">
+                <div id="webinarDescription" class="small" style="color:var(--ink-2);">Select a session above to view details.</div>
               </div>
 
-              <button type="button" id="joinBtn" class="btn btn-primary btn-block" style="padding: 14px; font-size: 16px; font-weight: 600;">
-                Join the webinar
+              <button type="button" id="joinBtn" class="btn btn-primary btn-block">
+                Join the Webinar
               </button>
             </form>
           <?php endif; ?>
 
-          <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted);">
+          <div class="small muted mt" style="padding-top: 16px; border-top: 1px solid var(--line);">
             <b>Note on joining:</b> All webinars are scheduled in Indian Standard Time (IST, UTC+05:30). Access opens exactly 10 minutes prior to scheduled start time. Ensure you have microphone permissions enabled in your browser.
           </div>
         </section>
@@ -194,21 +196,9 @@ document.getElementById('joinBtn')?.addEventListener('click', async function(e) 
 function showAlert(message, type) {
   const box = document.getElementById('joinStatusAlert');
   if (!box) return;
-  box.style.display = 'block';
+  box.style.display = 'flex';
   box.textContent = message;
-  if (type === 'danger') {
-    box.style.background = 'var(--red-soft)';
-    box.style.color = 'var(--red)';
-    box.style.border = '1px solid #fecaca';
-  } else if (type === 'success') {
-    box.style.background = '#ecfdf5';
-    box.style.color = '#047857';
-    box.style.border = '1px solid #a7f3d0';
-  } else {
-    box.style.background = '#eff6ff';
-    box.style.color = '#1d4ed8';
-    box.style.border = '1px solid #bfdbfe';
-  }
+  box.className = 'alert ' + (type === 'danger' ? 'alert-danger' : (type === 'success' ? 'alert-success' : 'alert-info'));
 }
 </script>
 </body>

@@ -78,14 +78,17 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
         <p class="muted" style="margin: 0;">Connect to live Google Meet sessions and access your Google Classroom resources.</p>
       </div>
 
-      <div id="joinStatusAlert" style="display:none; padding: 12px 14px; border-radius: 8px; font-weight: 500; margin-bottom: 18px;"></div>
+      <div id="joinStatusAlert" class="alert" style="display:none;"></div>
 
       <?php if (empty($classes)): ?>
-        <div class="card" style="padding: 32px; text-align: center; border: 1px dashed var(--line);">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" style="margin-bottom: 12px;">
-            <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>
-          </svg>
-          <p class="muted" style="margin: 0 0 14px 0; font-size: 15px;">No live classes scheduled for your enrolled programs.</p>
+        <div class="card empty-state">
+          <div class="empty-state-ic">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>
+            </svg>
+          </div>
+          <h3>No Live Classes Scheduled</h3>
+          <p>No live classes are scheduled for your enrolled programs right now.</p>
           <a href="/student/programs.php" class="btn btn-primary btn-sm">Explore VLSI Programs</a>
         </div>
       <?php else: ?>
@@ -101,30 +104,30 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
               $is_upcoming = ($diff < -600);
               $is_past = ($diff > ($dur_min * 60 + 1800));
             ?>
-            <div class="card" style="padding: 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+            <div class="card row-between" style="margin-bottom:0;">
               <div style="max-width: 650px;">
-                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                <div class="row-gap" style="margin-bottom: 8px;">
                   <?php if ($is_live): ?>
-                    <span class="badge badge-green" style="animation: pulse 1.5s infinite;">LIVE NOW</span>
+                    <span class="badge badge-green">Live Now</span>
                   <?php elseif ($is_upcoming): ?>
-                    <span class="badge badge-blue">UPCOMING</span>
+                    <span class="badge badge-blue">Upcoming</span>
                   <?php else: ?>
-                    <span class="badge badge-grey">CONCLUDED</span>
+                    <span class="badge badge-grey">Concluded</span>
                   <?php endif; ?>
-                  <span class="badge badge-gray"><?= h($c['program_title'] ?? 'Training Program') ?></span>
+                  <span class="badge badge-grey"><?= h($c['program_title'] ?? 'Training Program') ?></span>
                 </div>
-                <h3 style="margin: 0 0 6px 0; font-size: 17px;"><?= h($c['title']) ?></h3>
+                <h3 style="margin-bottom: 4px;"><?= h($c['title']) ?></h3>
                 <?php if (!empty($c['description'])): ?>
-                  <p class="muted" style="margin: 0 0 10px 0; font-size: 13.5px;"><?= h($c['description']) ?></p>
+                  <p class="muted small" style="margin-bottom: 8px;"><?= h($c['description']) ?></p>
                 <?php endif; ?>
-                <div style="display: flex; gap: 16px; font-size: 13px; color: var(--muted); flex-wrap: wrap;">
+                <div class="mini-stats">
                   <span><strong>Date:</strong> <?= $start_dt->format('D, M j, Y') ?></span>
                   <span><strong>Time:</strong> <?= $start_dt->format('g:i A') ?> IST</span>
                   <span><strong>Duration:</strong> <?= $dur_min ?> mins</span>
                 </div>
               </div>
 
-              <div style="display: flex; flex-direction: column; gap: 8px; min-width: 160px; text-align: right;">
+              <div style="display: flex; flex-direction: column; gap: 8px; min-width: 168px;">
                 <?php if ($student['role'] === 'student' && empty($c['has_valid_sub'])): ?>
                   <a href="/student/fees.php?expired=1&program=<?= (int)$c['program_id'] ?>" class="btn btn-danger btn-sm">Renew to Join</a>
                 <?php else: ?>
@@ -133,7 +136,7 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
                   </button>
                 <?php endif; ?>
                 <?php if (!empty($c['classroom_url']) && filter_var($c['classroom_url'], FILTER_VALIDATE_URL)): ?>
-                  <a href="<?= h($c['classroom_url']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline" style="text-align: center;">
+                  <a href="<?= h($c['classroom_url']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">
                     Google Classroom &rarr;
                   </a>
                 <?php endif; ?>
@@ -160,25 +163,19 @@ document.querySelectorAll('.btn-join-class').forEach(btn => {
       .then(res => res.json().then(data => ({ status: res.status, body: data })))
       .then(({ status, body }) => {
         if (status === 200 && body.success && body.meet_url) {
-          alertBox.style.display = 'block';
-          alertBox.style.background = '#f0fdf4';
-          alertBox.style.color = '#166534';
-          alertBox.style.border = '1px solid #bbf7d0';
+          alertBox.style.display = 'flex';
+          alertBox.className = 'alert alert-success';
           alertBox.textContent = 'Launching session: ' + body.title + '...';
           window.open(body.meet_url, '_blank');
         } else {
-          alertBox.style.display = 'block';
-          alertBox.style.background = '#fef2f2';
-          alertBox.style.color = '#991b1b';
-          alertBox.style.border = '1px solid #fecaca';
+          alertBox.style.display = 'flex';
+          alertBox.className = 'alert alert-danger';
           alertBox.textContent = body.error || 'Unable to join session.';
         }
       })
       .catch(() => {
-        alertBox.style.display = 'block';
-        alertBox.style.background = '#fef2f2';
-        alertBox.style.color = '#991b1b';
-        alertBox.style.border = '1px solid #fecaca';
+        alertBox.style.display = 'flex';
+        alertBox.className = 'alert alert-danger';
         alertBox.textContent = 'Network error while attempting to connect to live class.';
       })
       .finally(() => {

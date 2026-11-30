@@ -68,24 +68,24 @@ $site_url = lms_config('app.site_url', 'https://learn.vlsiinsights.com');
     <h1>Sign in</h1>
     <p class="muted">Enter your registered account credentials below.</p>
 
-    <div id="errorAlert" style="<?= empty($error) ? 'display:none;' : '' ?> background: var(--red-soft); color: var(--red); padding: 10px 14px; border-radius: 8px; font-weight: 500; margin-bottom: 14px;">
+    <div id="errorAlert" class="alert alert-danger" style="<?= empty($error) ? 'display:none;' : '' ?>">
       <?= h($error) ?>
     </div>
 
-    <div id="infoAlert" style="display:none; background: #e0f2fe; color: #0369a1; padding: 10px 14px; border-radius: 8px; font-weight: 500; margin-bottom: 14px;"></div>
+    <div id="infoAlert" class="alert alert-info" style="display:none;"></div>
 
     <?php if (in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1', 'localhost'], true)): ?>
-      <div style="margin-bottom: 18px; padding: 14px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; text-align: center;">
-        <div style="font-size: 11px; font-weight: 700; color: #065f46; letter-spacing: 0.05em; margin-bottom: 8px;">LOCAL DEV INSTANT ACCESS</div>
-        <a href="/auth/dev_login.php?as=student&redirect=<?= urlencode($safe_redirect ?: '/student/watch.php?id=2') ?>" class="btn btn-sm btn-primary" style="display: block; width: 100%; text-decoration: none; padding: 8px 12px; font-size: 14px;">
+      <div class="alert alert-success" style="flex-direction:column; align-items:stretch; text-align:center;">
+        <div class="small" style="font-weight:700;">Local Dev Instant Access</div>
+        <a href="/auth/dev_login.php?as=student&redirect=<?= urlencode($safe_redirect ?: '/student/watch.php?id=2') ?>" class="btn btn-sm btn-primary btn-block">
           One-Click Sign In as Test Student
         </a>
       </div>
     <?php endif; ?>
 
     <?php if ($google_oauth_enabled && !empty($supabase_url)): ?>
-      <button type="button" id="googleBtn" class="btn btn-block" style="display: flex; align-items: center; justify-content: center; gap: 8px; background: #ffffff; border: 1px solid var(--line); color: var(--ink); margin-bottom: 16px;">
-        <svg width="18" height="18" viewBox="0 0 24 24">
+      <button type="button" id="googleBtn" class="btn btn-google btn-block">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.04h3.88c2.27-2.09 3.66-5.17 3.66-9.14z"/>
           <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.04c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.13C3.26 21.36 7.35 24 12 24z"/>
           <path fill="#FBBC05" d="M5.28 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.59H1.26C.46 8.19 0 9.99 0 12s.46 3.81 1.26 5.41l4.02-3.13z"/>
@@ -93,10 +93,7 @@ $site_url = lms_config('app.site_url', 'https://learn.vlsiinsights.com');
         </svg>
         Continue with Google
       </button>
-      <div style="text-align: center; position: relative; margin: 16px 0;">
-        <hr style="border: 0; border-top: 1px solid var(--line);">
-        <span style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #ffffff; padding: 0 10px; font-size: 12px; color: var(--muted);">or with email</span>
-      </div>
+      <div class="auth-divider">or with email</div>
     <?php endif; ?>
 
     <form class="form" id="loginForm">
@@ -105,20 +102,20 @@ $site_url = lms_config('app.site_url', 'https://learn.vlsiinsights.com');
         <input type="email" id="emailInput" name="email" placeholder="name@domain.com" required autofocus>
       </label>
       <label>
-        <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="row-between">
           <span>Password</span>
-          <a href="#" id="toggleForgot" style="font-size: 12.5px; color: var(--brand);">Forgot password?</a>
+          <a href="#" id="toggleForgot" class="small">Forgot password?</a>
         </div>
         <input type="password" id="passInput" name="password" placeholder="Enter your password" required>
       </label>
-      <button class="btn btn-primary btn-block" type="submit" id="submitBtn" style="margin-top: 8px;">Sign in</button>
+      <button class="btn btn-primary btn-block" type="submit" id="submitBtn">Sign in</button>
     </form>
 
-    <div id="forgotBox" style="display: none; margin-top: 16px; padding: 14px; background: #f8fafc; border: 1px solid var(--line); border-radius: 8px;">
-      <h3 style="margin-top: 0; font-size: 14px;">Reset Password</h3>
+    <div id="forgotBox" class="auth-forgot-box" style="display: none;">
+      <h3 class="small" style="margin-bottom:4px;">Reset Password</h3>
       <p class="small muted">Enter your email address and we will send you a password recovery link.</p>
-      <div style="display: flex; gap: 8px;">
-        <input type="email" id="resetEmail" placeholder="your@email.com" style="flex: 1; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px;">
+      <div class="row-gap">
+        <input type="email" id="resetEmail" placeholder="your@email.com" style="flex:1;min-height:36px;padding:6px 12px;border:1px solid var(--line-strong);border-radius:var(--radius-xs);background:var(--surface-elevated);color:var(--ink);">
         <button type="button" id="sendResetBtn" class="btn btn-sm btn-primary">Send Link</button>
       </div>
     </div>

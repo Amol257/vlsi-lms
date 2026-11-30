@@ -16,11 +16,11 @@ $supabase_anon_key = lms_config('supabase.anon_key');
 <script src="/assets/vendor/supabase.min.js" integrity="sha384-o2Uz8M8jf3RRbNF9dFLYtjA2ohqUgp6vUxr43Uzvt8MJkkLNvpXvLCUVbWh+cadK" crossorigin="anonymous"></script>
 </head>
 <body class="auth-body">
-<div class="auth-wrap">
-  <div class="auth-card" style="max-width: 440px; margin: 40px auto;">
-    <div class="brand" style="margin-bottom: 20px;">
+<div class="auth-center">
+  <div class="auth-card">
+    <div class="brand" style="padding:0 0 20px; color:var(--ink);">
       <span class="brand-mark">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <rect x="6" y="6" width="12" height="12" rx="2"/>
           <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>
         </svg>
@@ -31,8 +31,8 @@ $supabase_anon_key = lms_config('supabase.anon_key');
     <h1>Set New Password</h1>
     <p class="muted">Enter your new account password below (minimum 8 characters).</p>
 
-    <div id="errorAlert" style="display:none; background: var(--red-soft); color: var(--red); padding: 10px 14px; border-radius: 8px; font-weight: 500; margin-bottom: 14px;"></div>
-    <div id="successAlert" style="display:none; background: #ecfdf5; color: #047857; padding: 12px 14px; border-radius: 8px; font-weight: 500; margin-bottom: 14px;"></div>
+    <div id="errorAlert" class="alert alert-danger" style="display:none;"></div>
+    <div id="successAlert" class="alert alert-success" style="display:none;"></div>
 
     <form class="form" id="resetForm">
       <label>New Password
@@ -41,15 +41,15 @@ $supabase_anon_key = lms_config('supabase.anon_key');
       <label>Confirm New Password
         <input type="password" id="confirmPass" name="confirm_password" required minlength="8" placeholder="Re-enter new password">
       </label>
-      <button class="btn btn-primary btn-block" type="submit" id="saveBtn" style="margin-top: 10px;">Update Password</button>
+      <button class="btn btn-primary btn-block" type="submit" id="saveBtn">Update Password</button>
     </form>
 
-    <div id="expiredBox" style="display:none; text-align: center; margin-top: 20px;">
+    <div id="expiredBox" style="display:none; text-align: center;" class="mt">
       <p class="muted">Password recovery link is invalid or has expired.</p>
       <a href="/login.php" class="btn btn-outline btn-block">Back to Sign In</a>
     </div>
 
-    <p class="auth-alt" style="margin-top: 20px;"><a href="/login.php">Back to Sign in</a></p>
+    <p class="auth-alt"><a href="/login.php">Back to Sign in</a></p>
   </div>
 </div>
 

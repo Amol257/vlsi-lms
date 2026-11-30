@@ -71,15 +71,11 @@ include __DIR__ . '/../includes/sidebar_teacher.php';
 
     <main class="content">
       <?php if (!empty($notice)): ?>
-        <div style="background: #ecfdf5; color: #047857; padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;">
-          <?= h($notice) ?>
-        </div>
+        <div class="alert alert-success"><?= h($notice) ?></div>
       <?php endif; ?>
 
       <?php if (!empty($error)): ?>
-        <div style="background: var(--red-soft); color: var(--red); padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;">
-          <?= h($error) ?>
-        </div>
+        <div class="alert alert-danger"><?= h($error) ?></div>
       <?php endif; ?>
 
       <section class="card flush">
@@ -124,11 +120,11 @@ include __DIR__ . '/../includes/sidebar_teacher.php';
                       <?php endif; ?>
                     </td>
                     <td class="right">
-                      <form method="post" style="display: flex; gap: 6px; justify-content: flex-end; align-items: center;">
+                      <form method="post" class="form grade-row" style="justify-content: flex-end;">
                         <?= csrf_field() ?>
                         <input type="hidden" name="submission_id" value="<?= (int)$s['id'] ?>">
-                        <input type="text" name="grade" value="<?= h($s['grade'] ?? '') ?>" placeholder="Grade (A, 95%)" style="width: 100px; padding: 4px 8px; font-size: 12px;">
-                        <input type="text" name="feedback" value="<?= h($s['feedback'] ?? '') ?>" placeholder="Feedback notes" style="width: 140px; padding: 4px 8px; font-size: 12px;">
+                        <input type="text" name="grade" class="grade-score" value="<?= h($s['grade'] ?? '') ?>" placeholder="Grade (A, 95%)">
+                        <input type="text" name="feedback" class="grade-note" value="<?= h($s['feedback'] ?? '') ?>" placeholder="Feedback notes">
                         <button type="submit" class="btn btn-sm btn-primary">Save</button>
                       </form>
                     </td>

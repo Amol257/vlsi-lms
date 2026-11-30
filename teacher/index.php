@@ -74,8 +74,8 @@ $notice = $_GET['notice'] ?? '';
 
     <main class="content">
       <?php if ($notice === 'submitted_pending' || $notice === 'uploaded'): ?>
-        <div style="background: #ecfdf5; color: #047857; padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500;">
-          Lecture submitted! It is currently <strong>Pending Admin Review</strong> and will go live to students once approved.
+        <div class="alert alert-success">
+          <span>Submission received! It is currently <strong>Pending Admin Review</strong> and will go live to students once approved.</span>
         </div>
       <?php endif; ?>
 
@@ -126,7 +126,7 @@ $notice = $_GET['notice'] ?? '';
                     </td>
                     <td><?= h($v['program_title'] ?? 'Program') ?><div class="small muted"><?= !empty($v['batch_name']) ? h($v['batch_code'] . ' — ' . $v['batch_name']) : 'All Batches' ?></div></td>
                     <td><span class="badge badge-grey"><?= strtoupper($v['video_format'] ?? 'hls') ?></span></td>
-                    <td><span class="badge <?= $bCls ?>"><?= strtoupper($v['status']) ?></span></td>
+                    <td><span class="badge <?= $bCls ?>"><?= ucfirst($v['status']) ?></span></td>
                     <td class="right small muted"><?= h(substr($v['created_at'], 0, 10)) ?></td>
                   </tr>
                 <?php endforeach; ?>
@@ -149,7 +149,7 @@ $notice = $_GET['notice'] ?? '';
                   <td><b><?= h($l['title']) ?></b></td>
                   <td><?= h($l['subject_name']) ?><div class="small muted"><?= h($l['batch_name']) ?></div></td>
                   <td class="num"><?= round($l['duration_seconds']/60) ?>m</td>
-                  <td><span class="badge <?= $bCls ?>"><?= strtoupper($l['status']) ?></span></td>
+                  <td><span class="badge <?= $bCls ?>"><?= ucfirst($l['status']) ?></span></td>
                   <td class="right small muted"><?= h(substr($l['created_at'], 0, 10)) ?></td>
                 </tr>
               <?php endforeach; ?>

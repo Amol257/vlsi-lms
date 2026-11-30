@@ -67,8 +67,9 @@ try {
     </header>
 
     <main class="content">
-      <div style="background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 13.5px;">
-        💡 <b>Tip:</b> Looking for HLS encrypted stream lectures? Visit the <a href="videos.php" style="color: #15803d; font-weight: 600; text-decoration: underline;">Video Library</a> to manage uploaded packages, sort orders, and free preview lectures.
+      <div class="alert alert-success">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span><b>Tip:</b> Looking for HLS or MP4 stream lectures? Visit the <a href="videos.php" style="color:inherit;font-weight:600;text-decoration:underline;">Video Library</a> to manage uploaded packages, sort orders, and free preview lectures.</span>
       </div>
 
       <div class="filters">
@@ -122,7 +123,7 @@ try {
                         if ($l['status'] === 'submitted') $badge_class = 'badge-amber';
                         if ($l['status'] === 'draft') $badge_class = 'badge-grey';
                       ?>
-                      <span class="badge <?= $badge_class ?>"><?= strtoupper($l['status']) ?></span>
+                      <span class="badge <?= $badge_class ?>"><?= ucfirst($l['status']) ?></span>
                     </td>
                     <td class="right">
                       <a href="lecture_view.php?id=<?= $l['id'] ?>" class="btn btn-sm">Review &rarr;</a>

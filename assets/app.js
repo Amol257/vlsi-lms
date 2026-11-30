@@ -1,6 +1,6 @@
 /**
  * VLSI LMS : APPLICATION LOGIC
- * Sidebar navigation drawer and table filtering utilities
+ * Sidebar navigation drawer, table filtering, and modal keyboard/backdrop UX
  */
 (function() {
   'use strict';
@@ -31,4 +31,30 @@
       });
     });
   }
+
+  // 3. Universal Modal Dismissal (Backdrop Click & Escape Key)
+  function closeModal(overlay) {
+    if (!overlay) return;
+    overlay.classList.remove('open');
+    overlay.style.display = 'none';
+  }
+
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.classList && e.target.classList.contains('modal-overlay')) {
+      closeModal(e.target);
+    }
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    if (document.body.classList.contains('nav-open')) {
+      document.body.classList.remove('nav-open');
+    }
+    var modals = document.querySelectorAll('.modal-overlay');
+    modals.forEach(function(m) {
+      if (m.classList.contains('open') || m.style.display === 'flex' || m.style.display === 'block') {
+        closeModal(m);
+      }
+    });
+  });
 })();

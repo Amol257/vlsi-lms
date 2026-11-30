@@ -54,12 +54,12 @@ $site_url = lms_config('app.site_url', 'https://learn.vlsiinsights.com');
     <h1>Create Student Account</h1>
     <p class="muted">Enter your details to access your enrolled class recordings.</p>
 
-    <div id="errorAlert" style="display:none; background: var(--red-soft); color: var(--red); padding: 10px 14px; border-radius: 8px; font-weight: 500; margin-bottom: 14px;"></div>
-    <div id="successAlert" style="display:none; background: #ecfdf5; color: #047857; padding: 12px 14px; border-radius: 8px; font-weight: 500; margin-bottom: 14px;"></div>
+    <div id="errorAlert" class="alert alert-danger" style="display:none;"></div>
+    <div id="successAlert" class="alert alert-success" style="display:none;"></div>
 
     <?php if ($google_oauth_enabled && !empty($supabase_url)): ?>
-      <button type="button" id="googleBtn" class="btn btn-block" style="display: flex; align-items: center; justify-content: center; gap: 8px; background: #ffffff; border: 1px solid var(--line); color: var(--ink); margin-bottom: 16px;">
-        <svg width="18" height="18" viewBox="0 0 24 24">
+      <button type="button" id="googleBtn" class="btn btn-google btn-block">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.04h3.88c2.27-2.09 3.66-5.17 3.66-9.14z"/>
           <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.04c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.13C3.26 21.36 7.35 24 12 24z"/>
           <path fill="#FBBC05" d="M5.28 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.59H1.26C.46 8.19 0 9.99 0 12s.46 3.81 1.26 5.41l4.02-3.13z"/>
@@ -67,10 +67,7 @@ $site_url = lms_config('app.site_url', 'https://learn.vlsiinsights.com');
         </svg>
         Sign up with Google
       </button>
-      <div style="text-align: center; position: relative; margin: 16px 0;">
-        <hr style="border: 0; border-top: 1px solid var(--line);">
-        <span style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #ffffff; padding: 0 10px; font-size: 12px; color: var(--muted);">or with email</span>
-      </div>
+      <div class="auth-divider">or with email</div>
     <?php endif; ?>
 
     <form class="form" id="registerForm">
@@ -84,7 +81,7 @@ $site_url = lms_config('app.site_url', 'https://learn.vlsiinsights.com');
       <label>Choose Password
         <input type="password" id="passInput" name="password" required placeholder="At least 6 characters">
       </label>
-      <button class="btn btn-primary btn-block" type="submit" id="submitBtn" style="margin-top: 8px;">Register Account</button>
+      <button class="btn btn-primary btn-block" type="submit" id="submitBtn">Register Account</button>
     </form>
 
     <p class="auth-alt">Already enrolled? <a href="/login.php">Sign in</a></p>

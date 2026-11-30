@@ -123,15 +123,15 @@ include __DIR__ . '/../includes/sidebar_admin.php';
                 <?php 
                   $bCls = ($lec['status'] === 'published') ? 'badge-green' : (($lec['status'] === 'submitted') ? 'badge-amber' : 'badge-grey');
                 ?>
-                <span class="badge <?= $bCls ?>"><?= strtoupper($lec['status']) ?></span>
-                <h2 style="margin-top: 6px; font-size: 18px;"><?= htmlspecialchars($lec['title']) ?></h2>
+                <span class="badge <?= $bCls ?>"><?= ucfirst($lec['status']) ?></span>
+                <h2 style="margin-top: 8px;"><?= htmlspecialchars($lec['title']) ?></h2>
               </div>
-              <div style="display: flex; gap: 8px;">
+              <div class="btn-group">
                 <?php if ($lec['status'] === 'submitted' || $lec['status'] === 'draft'): ?>
                   <form method="post" class="inline">
                     <?= csrf_field() ?>
                     <input type="hidden" name="status" value="published">
-                    <button class="btn btn-primary" type="submit">✓ Approve &amp; Publish</button>
+                    <button class="btn btn-primary" type="submit">Approve &amp; Publish</button>
                   </form>
                   <form method="post" class="inline">
                     <?= csrf_field() ?>
@@ -150,7 +150,7 @@ include __DIR__ . '/../includes/sidebar_admin.php';
 
             <p style="color: var(--ink-2); margin-bottom: 16px;"><?= nl2br(htmlspecialchars($lec['description'])) ?></p>
 
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);">
+            <div class="grid-3" style="padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);">
               <div>
                 <small class="muted" style="display: block;">Instructor</small>
                 <b><?= htmlspecialchars($lec['teacher_name']) ?></b>

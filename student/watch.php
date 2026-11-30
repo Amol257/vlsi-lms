@@ -345,8 +345,9 @@ html, body {
   <div class="main">
     <header class="topbar">
       <button class="icon-btn menu-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
-      <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-        <h1><?= h($video['title']) ?></h1>
+      <h1><?= h($video['title']) ?></h1>
+      <div class="top-user">
+        <?php include __DIR__ . '/../includes/topbar_student_bell.php'; ?>
         <a href="/student/index.php" class="btn btn-sm">Back to Dashboard</a>
       </div>
     </header>
