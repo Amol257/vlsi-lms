@@ -126,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->beginTransaction();
 
                     if ($decision === 'approve') {
-                        $days_to_grant = (int)lms_config('fees.cycle_days', 30);
+                        $days_to_grant = max(1, (int)($_POST['days_granted'] ?? lms_get_fee_defaults($pdo)['cycle_days']));
 
                         $ins_pay = $pdo->prepare("INSERT INTO payments (user_id, program_id, amount_inr, method, reference, paid_on, days_granted, received_by, note, status, created_at)
                             VALUES (?, ?, ?, ?, ?, CURDATE(), ?, ?, ?, 'confirmed', NOW())");
@@ -170,8 +170,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = 'Failed to process claim review: ' . $e->getMessage();
             }
         }
+    } elseif ($action === 'save_fee_settings') {
+        $pairs = [
+            'fee_cycle_days' => (string)max(1, (int)($_POST['cycle_days'] ?? 30)),
+            'fee_grace_days' => (string)max(0, (int)($_POST['grace_days'] ?? 3)),
+            'fee_upi_id' => trim($_POST['upi_id'] ?? ''),
+            'fee_support_whatsapp' => trim($_POST['support_whatsapp'] ?? ''),
+            'fee_support_email' => trim($_POST['support_email'] ?? ''),
+            'fee_payment_instructions' => trim($_POST['payment_instructions'] ?? '')
+        ];
+        try {
+            $up = $pdo->prepare("INSERT INTO lms_settings (setting_key, setting_value, updated_by, updated_at) VALUES (?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by), updated_at = NOW()");
+            foreach ($pairs as $k => $v) {
+                $up->execute([$k, $v, $admin['id']]);
+            }
+            lms_audit_log($admin['id'], 'update_fee_settings', 'lms_settings', null, ['upi_id' => $pairs['fee_upi_id'], 'cycle_days' => $pairs['fee_cycle_days']]);
+            $notice = 'Fee & payment settings saved to database. All students will see these immediately.';
+        } catch (PDOException $e) {
+            $error = 'Failed to save settings: ' . $e->getMessage();
+        }
     }
 }
+$fee_defaults = lms_get_fee_defaults($pdo);
 
 // Fetch filter options
 $students = [];
@@ -341,6 +361,33 @@ $payments = $stmt->fetchAll();
           <?= h($error) ?>
         </div>
       <?php endif; ?>
+
+      <!-- ADMIN-EDITABLE FEE & UPI SETTINGS -->
+      <section class="card" style="margin-bottom: 24px;">
+        <div class="card-head">
+          <div>
+            <h2 style="margin:0;">Subscription Cycle &amp; Payment Instructions</h2>
+            <span class="small muted">Shown to students on their Fees &amp; Renewal page (stored in MySQL)</span>
+          </div>
+        </div>
+        <form method="post" class="form">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="save_fee_settings">
+          <div class="grid-3">
+            <label>Default Cycle (Days)<input type="number" name="cycle_days" min="1" value="<?= (int)$fee_defaults['cycle_days'] ?>"></label>
+            <label>Grace Period (Days)<input type="number" name="grace_days" min="0" value="<?= (int)$fee_defaults['grace_days'] ?>"></label>
+            <label>UPI ID<input type="text" name="upi_id" value="<?= h($fee_defaults['upi_id']) ?>" placeholder="e.g. vlsiinsights@upi"></label>
+          </div>
+          <div class="grid-2">
+            <label>Support WhatsApp<input type="text" name="support_whatsapp" value="<?= h($fee_defaults['support_whatsapp']) ?>" placeholder="+91 9XXXXXXXXX"></label>
+            <label>Support Email<input type="email" name="support_email" value="<?= h($fee_defaults['support_email']) ?>" placeholder="admissions@vlsiinsights.com"></label>
+          </div>
+          <label>Bank Transfer / Payment Instructions
+            <textarea name="payment_instructions" rows="2" placeholder="Account Name, Bank, IFSC, or UPI steps..."><?= h($fee_defaults['payment_instructions']) ?></textarea>
+          </label>
+          <button type="submit" class="btn btn-primary btn-sm">Save Payment Settings</button>
+        </form>
+      </section>
 
       <!-- PENDING CLAIMS CARD -->
       <?php if (!empty($pending_claims)): ?>

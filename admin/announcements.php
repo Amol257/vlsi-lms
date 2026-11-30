@@ -8,28 +8,45 @@ $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
     require_csrf();
-    $batch_id = !empty($_POST['batch_id']) ? intval($_POST['batch_id']) : null;
-    $title = trim($_POST['title'] ?? '');
-    $content = trim($_POST['content'] ?? '');
+    $action = $_POST['action'] ?? 'create';
 
-    if ($title && $content) {
-        $stmt = $pdo->prepare("INSERT INTO lms_announcements (batch_id, title, content, created_at) VALUES (?, ?, ?, NOW())");
-        $stmt->execute([$batch_id, $title, $content]);
-        $ann_id = (int)$pdo->lastInsertId();
-
-        // Also broadcast to notifications table
-        try {
-            $pdo->prepare("INSERT INTO notifications (user_id, title, body, created_at) VALUES (NULL, ?, ?, NOW())")
-                ->execute([$title, $content]);
-        } catch (PDOException $e) {}
-
-        lms_audit_log($admin['id'], 'broadcast_announcement', 'lms_announcements', $ann_id, [
-            'title' => $title,
-            'batch_id' => $batch_id
-        ]);
-        $notice = 'Announcement broadcasted successfully.';
+    if ($action === 'delete') {
+        $ann_id = (int)($_POST['announcement_id'] ?? 0);
+        if ($ann_id > 0) {
+            $pdo->prepare("DELETE FROM lms_announcements WHERE id = ?")->execute([$ann_id]);
+            lms_audit_log($admin['id'], 'delete_announcement', 'lms_announcements', $ann_id, []);
+            $notice = 'Announcement deleted.';
+        }
     } else {
-        $error = 'Please provide both title and content.';
+        $batch_id = !empty($_POST['batch_id']) ? intval($_POST['batch_id']) : null;
+        $title = trim($_POST['title'] ?? '');
+        $content = trim($_POST['content'] ?? '');
+
+        if ($title && $content) {
+            $stmt = $pdo->prepare("INSERT INTO lms_announcements (batch_id, title, content, created_at) VALUES (?, ?, ?, NOW())");
+            $stmt->execute([$batch_id, $title, $content]);
+            $ann_id = (int)$pdo->lastInsertId();
+
+            // Scope notifications strictly to the target batch (or global if batch_id is NULL)
+            try {
+                if ($batch_id !== null) {
+                    $pdo->prepare("INSERT INTO notifications (user_id, title, body, created_at)
+                        SELECT id, ?, ?, NOW() FROM lms_users WHERE batch_id = ? AND role = 'student'")
+                        ->execute([$title, $content, $batch_id]);
+                } else {
+                    $pdo->prepare("INSERT INTO notifications (user_id, title, body, created_at) VALUES (NULL, ?, ?, NOW())")
+                        ->execute([$title, $content]);
+                }
+            } catch (PDOException $e) {}
+
+            lms_audit_log($admin['id'], 'broadcast_announcement', 'lms_announcements', $ann_id, [
+                'title' => $title,
+                'batch_id' => $batch_id
+            ]);
+            $notice = 'Announcement broadcasted successfully.';
+        } else {
+            $error = 'Please provide both title and content.';
+        }
     }
 }
 
@@ -121,6 +138,7 @@ include __DIR__ . '/../includes/sidebar_admin.php';
                 <th>Target</th>
                 <th>Headline</th>
                 <th>Content Summary</th>
+                <th class="right">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -136,6 +154,14 @@ include __DIR__ . '/../includes/sidebar_admin.php';
                   </td>
                   <td><b><?= h($a['title']) ?></b></td>
                   <td class="small muted" style="max-width: 360px;"><?= h($a['content']) ?></td>
+                  <td class="right">
+                    <form method="post" class="inline" onsubmit="return confirm('Delete this announcement?')">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="action" value="delete">
+                      <input type="hidden" name="announcement_id" value="<?= (int)$a['id'] ?>">
+                      <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                    </form>
+                  </td>
                 </tr>
               <?php endforeach; ?>
             </tbody>

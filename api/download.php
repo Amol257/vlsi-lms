@@ -46,11 +46,21 @@ try {
             die("Requested resource file was not found.");
         }
 
-        // Authorization check: Admin/Teacher allowed; Student must be enrolled in program
-        if ($user['role'] === 'student' && !empty($res['prog_id'])) {
-            if (!lms_user_has_valid_enrollment((int)$user['id'], (int)$res['prog_id'], $pdo)) {
+        // Authorization check: Admin/Teacher allowed; Students require approved + (is_free OR valid enrollment + matching batch)
+        if ($user['role'] === 'student') {
+            if (($res['status'] ?? 'approved') !== 'approved') {
                 http_response_code(403);
-                die("Access denied: You must be enrolled in the program to download this resource.");
+                die("Access denied: This resource is not published yet.");
+            }
+            if (empty($res['is_free']) && !empty($res['prog_id'])) {
+                if (!lms_user_has_valid_enrollment((int)$user['id'], (int)$res['prog_id'], $pdo)) {
+                    http_response_code(403);
+                    die("Access denied: An active subscription is required to download this resource.");
+                }
+                if (!empty($res['batch_id']) && !empty($user['batch_id']) && (int)$res['batch_id'] !== (int)$user['batch_id']) {
+                    http_response_code(403);
+                    die("Access denied: This resource belongs to a different batch.");
+                }
             }
         }
 

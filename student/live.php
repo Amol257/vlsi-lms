@@ -17,8 +17,9 @@ if ($pdo) {
                 ORDER BY ls.starts_at ASC");
             $classes = $stmt->fetchAll(PDO::FETCH_ASSOC);
         } else {
-            // Students see classes for programs they are enrolled in, with validity check
-            $grace_days = (int)lms_config('fees.grace_days', 3);
+            // Students see classes for programs they are enrolled in, scoped to their batch (or program-wide)
+            $grace_days = (int)lms_get_fee_defaults($pdo)['grace_days'];
+            $stu_bid = !empty($student['batch_id']) ? (int)$student['batch_id'] : 0;
             $stmt = $pdo->prepare("SELECT ls.*, p.title as program_title,
                 (e.expires_at IS NULL OR DATE_ADD(e.expires_at, INTERVAL ? DAY) > NOW()) AS has_valid_sub
                 FROM live_sessions ls 
@@ -27,8 +28,9 @@ if ($pdo) {
                 WHERE ls.type = 'class' 
                   AND e.user_id = ? 
                   AND e.status = 'active'
+                  AND (ls.batch_id IS NULL OR ls.batch_id = ? OR ? = 0)
                 ORDER BY ls.starts_at ASC");
-            $stmt->execute([$grace_days, $student['id']]);
+            $stmt->execute([$grace_days, $student['id'], $stu_bid, $stu_bid]);
             $classes = $stmt->fetchAll(PDO::FETCH_ASSOC);
         }
     } catch (PDOException $e) {

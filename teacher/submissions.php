@@ -113,7 +113,7 @@ include __DIR__ . '/../includes/sidebar_teacher.php';
                       <div class="small muted"><?= h($s['program_title']) ?></div>
                     </td>
                     <td>
-                      <code><?= h($s['file_path']) ?></code>
+                      <a href="/api/download.php?type=submission&id=<?= (int)$s['id'] ?>" class="btn btn-sm btn-outline">Download File</a>
                     </td>
                     <td><?= date('M j, Y g:i A', strtotime($s['submitted_at'])) ?></td>
                     <td>

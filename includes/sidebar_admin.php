@@ -20,17 +20,25 @@ $active_tab = $active_tab ?? 'dashboard';
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg>
       <span>Videos &amp; Uploads</span>
     </a>
-    <a href="/admin/resources.php" class="<?= $active_tab === 'courses' ? 'on' : '' ?>">
+    <a href="/admin/resources.php" class="<?= $active_tab === 'resources' ? 'on' : '' ?>">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
       <span>Notes &amp; Labs</span>
+    </a>
+    <a href="/admin/courses.php" class="<?= ($active_tab === 'programs' || $active_tab === 'courses') ? 'on' : '' ?>">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Programs</span>
+    </a>
+    <a href="/admin/batches.php" class="<?= $active_tab === 'batches' ? 'on' : '' ?>">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Batches</span>
     </a>
     <a href="/admin/live_classes.php" class="<?= $active_tab === 'live_classes' ? 'on' : '' ?>">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
       <span>Live Classes (Meet)</span>
     </a>
-    <a href="/admin/batches.php" class="<?= $active_tab === 'batches' ? 'on' : '' ?>">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-      <span>Batches</span>
+    <a href="/admin/webinars.php" class="<?= $active_tab === 'webinars' ? 'on' : '' ?>">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 10l5-5v14l-5-5M4 6h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>
+      <span>Webinars</span>
     </a>
     <a href="/admin/users.php?role=student" class="<?= $active_tab === 'students' ? 'on' : '' ?>">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/></svg>
@@ -55,6 +63,10 @@ $active_tab = $active_tab ?? 'dashboard';
     <a href="/admin/reports.php" class="<?= $active_tab === 'reports' ? 'on' : '' ?>">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
       <span>Reports</span>
+    </a>
+    <a href="/admin/audit.php" class="<?= $active_tab === 'audit' ? 'on' : '' ?>">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>Audit Log</span>
     </a>
   </nav>
   <div class="sidebar-footer">

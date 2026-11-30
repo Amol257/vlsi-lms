@@ -43,8 +43,10 @@ try {
         ORDER BY v.sort_order ASC, v.id ASC");
     $free_lectures = $fl_stmt->fetchAll();
 
-    // 4. Notifications or global announcements
-    $ann_stmt = $pdo->query("SELECT * FROM notifications WHERE (user_id = {$student['id']} OR user_id IS NULL) ORDER BY id DESC LIMIT 5");
+    // 4. Batch-scoped Announcements + personal notifications (prepared statement)
+    $stu_bid = !empty($student['batch_id']) ? (int)$student['batch_id'] : 0;
+    $ann_stmt = $pdo->prepare("SELECT title, content AS body, created_at FROM lms_announcements WHERE batch_id IS NULL OR batch_id = ? ORDER BY id DESC LIMIT 5");
+    $ann_stmt->execute([$stu_bid]);
     $announcements = $ann_stmt->fetchAll();
 } catch (PDOException $e) {
     error_log("Student dashboard fetch error: " . $e->getMessage());
@@ -154,9 +156,9 @@ try {
               </div>
               <div style="margin-top: 14px;">
                 <?php if ($is_expired): ?>
-                  <a href="/student/fees.php?expired=1&program=<?= (int)$enr['program_id'] ?>" class="btn btn-outline btn-block" style="border-color: #dc2626; color: #b91c1c;">Renew Subscription to Access</a>
+                  <a href="/student/fees.php?expired=1&program=<?= (int)$enr['program_id'] ?>" class="btn btn-outline btn-block" style="border-color: var(--red); color: var(--red);">Renew Subscription to Access</a>
                 <?php else: ?>
-                  <a href="/student/watch.php" class="btn btn-primary btn-block">Watch Program Lectures</a>
+                  <a href="/student/watch.php?program=<?= (int)$enr['program_id'] ?>" class="btn btn-primary btn-block">Watch Program Lectures</a>
                 <?php endif; ?>
               </div>
             </div>

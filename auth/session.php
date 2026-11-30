@@ -153,6 +153,10 @@ try {
         $user_id = (int)$existing['id'];
         $role = $existing['role'];
         $batch_id = $existing['batch_id'] ? (int)$existing['batch_id'] : null;
+        // Preserve Admin-edited name in MySQL instead of overwriting on every login
+        if (!empty(trim((string)($existing['name'] ?? '')))) {
+            $name = $existing['name'];
+        }
 
         // Auto-elevate to admin if in bootstrap list and email was verified
         if ($is_bootstrap_admin && $role !== 'admin') {

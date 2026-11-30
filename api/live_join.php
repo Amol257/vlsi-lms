@@ -50,6 +50,9 @@ try {
             if (!$has_valid) {
                 json_res(['error' => 'Your fees are pending or you are not enrolled in this program. Pay the fees to join live classes.'], 403);
             }
+            if (!empty($live['batch_id']) && !empty($user['batch_id']) && (int)$live['batch_id'] !== (int)$user['batch_id']) {
+                json_res(['error' => 'This live session is scheduled for a different cohort batch.'], 403);
+            }
         }
     }
 

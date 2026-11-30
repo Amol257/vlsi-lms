@@ -6,8 +6,8 @@
 
 require_once __DIR__ . '/bootstrap.php';
 
-function lms_get_fee_defaults(): array {
-    return [
+function lms_get_fee_defaults(?PDO $pdo = null): array {
+    $defaults = [
         'cycle_days' => (int)lms_config('fees.cycle_days', 30),
         'grace_days' => (int)lms_config('fees.grace_days', 3),
         'payment_instructions' => (string)lms_config('fees.payment_instructions', ''),
@@ -15,6 +15,25 @@ function lms_get_fee_defaults(): array {
         'support_whatsapp' => (string)lms_config('fees.support_whatsapp', ''),
         'support_email' => (string)lms_config('fees.support_email', '')
     ];
+
+    $db = $pdo ?? get_db();
+    if ($db) {
+        try {
+            $rows = $db->query("SELECT setting_key, setting_value FROM lms_settings WHERE setting_key LIKE 'fee_%'")->fetchAll(PDO::FETCH_KEY_PAIR);
+            if (!empty($rows)) {
+                if (isset($rows['fee_cycle_days']) && (int)$rows['fee_cycle_days'] > 0) $defaults['cycle_days'] = (int)$rows['fee_cycle_days'];
+                if (isset($rows['fee_grace_days']) && (int)$rows['fee_grace_days'] >= 0) $defaults['grace_days'] = (int)$rows['fee_grace_days'];
+                if (isset($rows['fee_payment_instructions'])) $defaults['payment_instructions'] = (string)$rows['fee_payment_instructions'];
+                if (isset($rows['fee_upi_id'])) $defaults['upi_id'] = (string)$rows['fee_upi_id'];
+                if (isset($rows['fee_support_whatsapp'])) $defaults['support_whatsapp'] = (string)$rows['fee_support_whatsapp'];
+                if (isset($rows['fee_support_email'])) $defaults['support_email'] = (string)$rows['fee_support_email'];
+            }
+        } catch (PDOException $e) {
+            // Table may not exist before migration 007; silently use config defaults
+        }
+    }
+
+    return $defaults;
 }
 
 /**
@@ -32,7 +51,7 @@ function lms_user_has_valid_enrollment(int $user_id, int $program_id, ?PDO $pdo 
     if (!$pdo || $user_id <= 0 || $program_id <= 0) {
         return false;
     }
-    $grace_days = (int)lms_config('fees.grace_days', 3);
+    $grace_days = (int)lms_get_fee_defaults($pdo)['grace_days'];
     try {
         $stmt = $pdo->prepare("SELECT id FROM enrollments 
             WHERE user_id = :user_id 
@@ -62,7 +81,7 @@ function lms_fee_state(int $user_id, ?PDO $pdo = null): array {
     if (!$pdo || $user_id <= 0) {
         return ['state' => 'none', 'days_left' => 0, 'due_date' => '', 'programs' => []];
     }
-    $grace_days = (int)lms_config('fees.grace_days', 3);
+    $grace_days = (int)lms_get_fee_defaults($pdo)['grace_days'];
     try {
         $stmt = $pdo->prepare("SELECT e.*, p.title as program_title, p.slug as program_slug
             FROM enrollments e

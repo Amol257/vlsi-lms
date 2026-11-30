@@ -27,7 +27,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     $upload_type = $_POST['upload_type'] ?? 'hls';
 
-    if ($upload_type === 'hls') {
+    if ($upload_type === 'resource') {
+        $title = trim($_POST['title'] ?? '');
+        $program_id = (int)($_POST['program_id'] ?? 0);
+        $batch_id = !empty($_POST['batch_id']) ? (int)$_POST['batch_id'] : null;
+        $res_type = in_array($_POST['res_type'] ?? '', ['note', 'assignment', 'lab'], true) ? $_POST['res_type'] : 'note';
+        $is_free = !empty($_POST['is_free']) ? 1 : 0;
+        $due_at = !empty($_POST['due_at']) ? trim($_POST['due_at']) : null;
+        $allowed_exts = ['pdf', 'tar', 'gz', 'zip', 'v', 'sv', 'vhd', 'tcl', 'txt', 'py', 'ppt', 'pptx', 'doc', 'docx'];
+
+        if (empty($title) || $program_id <= 0 || empty($_FILES['resource_file']['name'])) {
+            $error = 'Title, program, and file are required.';
+        } else {
+            $file = $_FILES['resource_file'];
+            $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowed_exts, true)) {
+                $error = 'Unsupported note/lab file format.';
+            } elseif ($file['size'] > 100 * 1024 * 1024) {
+                $error = 'File exceeds 100MB limit.';
+            } else {
+                $storage_dir = dirname(__DIR__) . '/lms_storage/resources';
+                if (!is_dir($storage_dir)) @mkdir($storage_dir, 0755, true);
+                $safe_name = 'res_' . $program_id . '_' . bin2hex(random_bytes(12)) . '.' . $ext;
+                if (move_uploaded_file($file['tmp_name'], $storage_dir . '/' . $safe_name)) {
+                    $st = ($teacher['role'] === 'admin') ? 'approved' : 'pending';
+                    $pdo->prepare("INSERT INTO resources (program_id, batch_id, title, file_path, type, is_free, status, uploaded_by, due_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())")
+                        ->execute([$program_id, $batch_id, $title, $safe_name, $res_type, $is_free, $st, $teacher['id'], $due_at]);
+                    lms_audit_log($teacher['id'], 'submit_resource', 'resources', (int)$pdo->lastInsertId(), ['title' => $title, 'status' => $st]);
+                    header("Location: /teacher/index.php?notice=submitted_pending");
+                    exit;
+                } else {
+                    $error = 'Failed to save uploaded note/lab file.';
+                }
+            }
+        }
+    } elseif ($upload_type === 'hls') {
         $package_name = trim($_POST['package_name'] ?? '');
         $title = trim($_POST['title'] ?? '');
         $program_id = intval($_POST['program_id'] ?? 1);
@@ -162,9 +196,51 @@ try {
       <section class="card" style="margin-bottom: 20px;">
         <div style="display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
           <button type="button" id="tabMp4" class="btn btn-sm btn-primary" onclick="setMode('mp4')">Upload Video File (200-300 MB)</button>
+          <button type="button" id="tabRes" class="btn btn-sm btn-outline" onclick="setMode('resource')">Upload Notes / Lab PDF</button>
           <button type="button" id="tabHls" class="btn btn-sm btn-outline" onclick="setMode('hls')">HLS Package (Server Folder)</button>
           <button type="button" id="tabExt" class="btn btn-sm btn-outline" onclick="setMode('external')">External Reference Link</button>
         </div>
+
+        <!-- MODE 4: UPLOAD NOTES / LAB PDF (PENDING ADMIN APPROVAL) -->
+        <form method="post" enctype="multipart/form-data" class="form" id="teacherResourceForm" style="display:none;">
+          <?= csrf_field() ?>
+          <input type="hidden" name="upload_type" value="resource">
+          <div style="background:var(--amber-soft);color:var(--amber);padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:13px;">
+            Teacher-uploaded Notes and Labs are saved as <strong>Pending Review</strong> until approved by Admin.
+          </div>
+          <div class="grid-2">
+            <label>Title *<input type="text" name="title" required placeholder="e.g. Verilog FSM Notes PDF"></label>
+            <label>File (PDF, PPT, ZIP, Verilog/SV/TCL) *<input type="file" name="resource_file" required></label>
+          </div>
+          <div class="grid-3">
+            <label>Program *
+              <select name="program_id">
+                <?php foreach ($programs as $p): ?><option value="<?= (int)$p['id'] ?>"><?= h($p['title']) ?></option><?php endforeach; ?>
+              </select>
+            </label>
+            <label>Batch (Optional)
+              <select name="batch_id">
+                <option value="">All Batches</option>
+                <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option><?php endforeach; ?>
+              </select>
+            </label>
+            <label>Type
+              <select name="res_type">
+                <option value="note">Lecture Notes</option>
+                <option value="assignment">Assignment</option>
+                <option value="lab">Lab Exercise</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid-2">
+            <label>Due Date (Optional)<input type="datetime-local" name="due_at"></label>
+            <label style="display:flex;align-items:center;gap:8px;padding-top:24px;">
+              <input type="checkbox" name="is_free" value="1">
+              <span>Propose as Free Material</span>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary">Submit Notes / Lab for Approval</button>
+        </form>
 
         <!-- MODE 1: CHUNKED MP4 BROWSER UPLOAD -->
         <form id="teacherChunkForm" class="form">
@@ -286,19 +362,19 @@ try {
 <script>
 function setMode(mode) {
   const mp4Form = document.getElementById('teacherChunkForm');
+  const resForm = document.getElementById('teacherResourceForm');
   const legacyForm = document.getElementById('uploadForm');
   const hlsDiv = document.getElementById('hlsFields');
   const extDiv = document.getElementById('externalFields');
   document.getElementById('tabMp4').className = mode === 'mp4' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
+  document.getElementById('tabRes').className = mode === 'resource' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
   document.getElementById('tabHls').className = mode === 'hls' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
   document.getElementById('tabExt').className = mode === 'external' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
 
-  if (mode === 'mp4') {
-    mp4Form.style.display = 'block';
-    legacyForm.style.display = 'none';
-  } else {
-    mp4Form.style.display = 'none';
-    legacyForm.style.display = 'block';
+  mp4Form.style.display = mode === 'mp4' ? 'block' : 'none';
+  resForm.style.display = mode === 'resource' ? 'block' : 'none';
+  legacyForm.style.display = (mode === 'hls' || mode === 'external') ? 'block' : 'none';
+  if (mode === 'hls' || mode === 'external') {
     document.getElementById('uploadTypeInput').value = mode;
     hlsDiv.style.display = mode === 'hls' ? 'block' : 'none';
     extDiv.style.display = mode === 'external' ? 'block' : 'none';

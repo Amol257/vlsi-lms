@@ -6,6 +6,7 @@ $student = require_role(['student', 'admin', 'teacher']);
 $pdo = get_db();
 
 $video_id = !empty($_GET['id']) ? (int)$_GET['id'] : 0;
+$requested_program = !empty($_GET['program']) ? (int)$_GET['program'] : 0;
 $is_embed = !empty($_GET['embed']);
 $video = null;
 $progress = null;
@@ -15,18 +16,32 @@ $all_videos = [];
 
 if ($pdo && $video_id <= 0) {
     try {
-        $recent_stmt = $pdo->prepare("SELECT vp.video_id 
-            FROM video_progress vp
-            JOIN videos v ON vp.video_id = v.id
-            WHERE vp.user_id = ? AND v.status = 'approved'
-            ORDER BY vp.updated_at DESC");
-        $recent_stmt->execute([$student['id']]);
-        $candidates = $recent_stmt->fetchAll(PDO::FETCH_COLUMN);
-        foreach ($candidates as $cand_id) {
-            $cand_acc = lms_check_video_access($student, (int)$cand_id, $pdo);
-            if ($cand_acc['allowed']) {
-                $video_id = (int)$cand_id;
-                break;
+        if ($requested_program > 0) {
+            $stu_batch = !empty($student['batch_id']) ? (int)$student['batch_id'] : 0;
+            $p_stmt = $pdo->prepare("SELECT id FROM videos WHERE program_id = ? AND status = 'approved' AND (batch_id IS NULL OR batch_id = ? OR ? = 0) ORDER BY sort_order ASC, id ASC");
+            $p_stmt->execute([$requested_program, $stu_batch, $stu_batch]);
+            foreach ($p_stmt->fetchAll(PDO::FETCH_COLUMN) as $cand_id) {
+                $cand_acc = lms_check_video_access($student, (int)$cand_id, $pdo);
+                if ($cand_acc['allowed']) {
+                    $video_id = (int)$cand_id;
+                    break;
+                }
+            }
+        }
+        if ($video_id <= 0) {
+            $recent_stmt = $pdo->prepare("SELECT vp.video_id 
+                FROM video_progress vp
+                JOIN videos v ON vp.video_id = v.id
+                WHERE vp.user_id = ? AND v.status = 'approved'
+                ORDER BY vp.updated_at DESC");
+            $recent_stmt->execute([$student['id']]);
+            $candidates = $recent_stmt->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($candidates as $cand_id) {
+                $cand_acc = lms_check_video_access($student, (int)$cand_id, $pdo);
+                if ($cand_acc['allowed']) {
+                    $video_id = (int)$cand_id;
+                    break;
+                }
             }
         }
 

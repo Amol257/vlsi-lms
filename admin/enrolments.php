@@ -119,11 +119,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
     } elseif ($action === 'revoke') {
         $enroll_id = (int)($_POST['enrollment_id'] ?? 0);
         if ($enroll_id > 0) {
-            $stmt = $pdo->prepare("UPDATE enrollments SET status = 'revoked' WHERE id = ?");
-            $stmt->execute([$enroll_id]);
-
+            $pdo->prepare("UPDATE enrollments SET status = 'revoked' WHERE id = ?")->execute([$enroll_id]);
             lms_audit_log($admin['id'], 'revoke_enrollment', 'enrollments', $enroll_id, []);
             $notice = 'Enrollment status revoked.';
+        }
+    } elseif ($action === 'expire_now') {
+        $enroll_id = (int)($_POST['enrollment_id'] ?? 0);
+        if ($enroll_id > 0) {
+            $pdo->prepare("UPDATE enrollments SET status = 'active', expires_at = DATE_SUB(NOW(), INTERVAL 10 DAY) WHERE id = ?")->execute([$enroll_id]);
+            lms_audit_log($admin['id'], 'expire_enrollment_now', 'enrollments', $enroll_id, []);
+            $notice = 'Enrollment marked expired immediately (student will see renewal prompt).';
+        }
+    } elseif ($action === 'reactivate') {
+        $enroll_id = (int)($_POST['enrollment_id'] ?? 0);
+        if ($enroll_id > 0) {
+            $pdo->prepare("UPDATE enrollments SET status = 'active', expires_at = DATE_ADD(NOW(), INTERVAL ? DAY) WHERE id = ?")->execute([$cycle_days, $enroll_id]);
+            lms_audit_log($admin['id'], 'reactivate_enrollment', 'enrollments', $enroll_id, ['days' => $cycle_days]);
+            $notice = "Enrollment reactivated for {$cycle_days} days.";
+        }
+    } elseif ($action === 'delete_enrollment') {
+        $enroll_id = (int)($_POST['enrollment_id'] ?? 0);
+        if ($enroll_id > 0) {
+            $pdo->prepare("DELETE FROM enrollments WHERE id = ?")->execute([$enroll_id]);
+            lms_audit_log($admin['id'], 'delete_enrollment', 'enrollments', $enroll_id, []);
+            $notice = 'Enrollment record deleted.';
         }
     }
 }
@@ -341,13 +360,32 @@ if ($pdo) {
                           data-expiry="<?= h($e['expires_at'] ?? 'Lifetime') ?>">
                           Extend
                         </button>
+                        <form method="post" onsubmit="return confirm('Mark this subscription expired immediately?');" style="display: inline; margin-left: 4px;">
+                          <?= csrf_field() ?>
+                          <input type="hidden" name="action" value="expire_now">
+                          <input type="hidden" name="enrollment_id" value="<?= (int)$e['id'] ?>">
+                          <button type="submit" class="btn btn-sm btn-outline">Expire</button>
+                        </form>
                         <form method="post" onsubmit="return confirm('Revoke program access for this student?');" style="display: inline; margin-left: 4px;">
                           <?= csrf_field() ?>
                           <input type="hidden" name="action" value="revoke">
                           <input type="hidden" name="enrollment_id" value="<?= (int)$e['id'] ?>">
-                          <button type="submit" class="btn btn-sm btn-outline" style="color: var(--red); border-color: #fca5a5;">Revoke</button>
+                          <button type="submit" class="btn btn-sm btn-outline" style="color: var(--red);">Revoke</button>
+                        </form>
+                      <?php else: ?>
+                        <form method="post" style="display: inline;">
+                          <?= csrf_field() ?>
+                          <input type="hidden" name="action" value="reactivate">
+                          <input type="hidden" name="enrollment_id" value="<?= (int)$e['id'] ?>">
+                          <button type="submit" class="btn btn-sm btn-primary">Reactivate</button>
                         </form>
                       <?php endif; ?>
+                      <form method="post" onsubmit="return confirm('Permanently delete this enrollment record?');" style="display: inline; margin-left: 4px;">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="delete_enrollment">
+                        <input type="hidden" name="enrollment_id" value="<?= (int)$e['id'] ?>">
+                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                      </form>
                     </td>
                   </tr>
                 <?php endforeach; ?>

@@ -17,6 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
         $title = trim($_POST['title'] ?? '');
         $description = trim($_POST['description'] ?? '');
         $program_id = (int)($_POST['program_id'] ?? 0);
+        $batch_id = !empty($_POST['batch_id']) ? (int)$_POST['batch_id'] : null;
         $starts_at = trim($_POST['starts_at'] ?? '');
         $duration_min = (int)($_POST['duration_min'] ?? 180);
         $meet_url = trim($_POST['meet_url'] ?? '');
@@ -31,12 +32,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
         } else {
             try {
                 $stmt = $pdo->prepare("INSERT INTO live_sessions 
-                    (type, title, description, program_id, starts_at, duration_min, meet_url, classroom_url, created_by, created_at) 
-                    VALUES ('class', ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+                    (type, title, description, program_id, batch_id, starts_at, duration_min, meet_url, classroom_url, created_by, created_at) 
+                    VALUES ('class', ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
                 $stmt->execute([
                     $title,
                     $description ?: null,
                     $program_id,
+                    $batch_id,
                     $starts_at,
                     $duration_min,
                     $meet_url,
@@ -114,16 +116,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
     }
 }
 
-// Fetch programs for dropdown
+// Fetch programs and batches for dropdown
 $programs = [];
+$batches = [];
 $classes = [];
 if ($pdo) {
     try {
         $programs = $pdo->query("SELECT id, title FROM programs ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+        $batches = $pdo->query("SELECT id, code, name FROM lms_batches ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
 
-        $stmt = $pdo->query("SELECT ls.*, p.title as program_title 
+        $stmt = $pdo->query("SELECT ls.*, p.title as program_title, b.code as batch_code 
             FROM live_sessions ls 
             LEFT JOIN programs p ON ls.program_id = p.id 
+            LEFT JOIN lms_batches b ON ls.batch_id = b.id
             WHERE ls.type = 'class' 
             ORDER BY ls.starts_at DESC");
         $classes = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -251,6 +256,9 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
                     </td>
                     <td>
                       <span class="badge badge-gray"><?= h($c['program_title'] ?? 'Unassigned') ?></span>
+                      <?php if (!empty($c['batch_code'])): ?>
+                        <div class="small muted" style="margin-top:4px;">Batch: <code><?= h($c['batch_code']) ?></code></div>
+                      <?php endif; ?>
                     </td>
                     <td>
                       <code><?= $start_dt->format('M j, Y g:i A') ?> IST</code>
@@ -332,6 +340,15 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
             <option value="">Select Training Program...</option>
             <?php foreach ($programs as $p): ?>
               <option value="<?= (int)$p['id'] ?>"><?= h($p['title']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+
+        <label>Cohort Batch (Optional)
+          <select name="batch_id" id="addBatch" class="input" style="width:100%; margin-top:4px;">
+            <option value="">All Batches in Program</option>
+            <?php foreach ($batches as $b): ?>
+              <option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option>
             <?php endforeach; ?>
           </select>
         </label>
