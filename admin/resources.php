@@ -158,7 +158,7 @@ if ($pdo) {
             <label>Batch (Optional)
               <select name="batch_id">
                 <option value="">All Batches in Program</option>
-                <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option><?php endforeach; ?>
+                <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> - <?= h($b['name']) ?></option><?php endforeach; ?>
               </select>
             </label>
             <label>Type *
@@ -170,7 +170,7 @@ if ($pdo) {
             </label>
           </div>
           <div class="grid-2">
-            <label>Due Date (Optional — for Assignments/Labs)<input type="datetime-local" name="due_at"></label>
+            <label>Due Date (Optional - for Assignments/Labs)<input type="datetime-local" name="due_at"></label>
             <label style="display:flex;align-items:center;gap:8px;padding-top:24px;cursor:pointer;">
               <input type="checkbox" name="is_free" value="1">
               <span><strong>Free Material</strong> (Open to all students without subscription)</span>
@@ -209,7 +209,7 @@ if ($pdo) {
                     </td>
                     <td>
                       <?= h($r['program_title']) ?>
-                      <div class="small muted"><?= !empty($r['batch_name']) ? h($r['batch_code'] . ' — ' . $r['batch_name']) : 'All Batches' ?></div>
+                      <div class="small muted"><?= !empty($r['batch_name']) ? h($r['batch_code'] . ' - ' . $r['batch_name']) : 'All Batches' ?></div>
                     </td>
                     <td><span class="badge badge-grey"><?= ucfirst($r['type']) ?></span></td>
                     <td>

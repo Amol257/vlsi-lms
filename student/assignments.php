@@ -225,7 +225,7 @@ if ($pdo) {
                         <span class="badge badge-green">Submitted</span>
                         <a href="/api/download.php?type=submission&id=<?= (int)$a['submission_id'] ?>" class="small" style="margin-left:6px;">My File</a>
                         <?php if (!empty($a['grade'])): ?>
-                          <div class="small" style="margin-top:4px;">Grade: <b><?= h($a['grade']) ?></b> <?= !empty($a['feedback']) ? '— ' . h($a['feedback']) : '' ?></div>
+                          <div class="small" style="margin-top:4px;">Grade: <b><?= h($a['grade']) ?></b> <?= !empty($a['feedback']) ? '- ' . h($a['feedback']) : '' ?></div>
                         <?php endif; ?>
                       <?php else: ?>
                         <span class="badge badge-blue">Pending</span>

@@ -162,7 +162,7 @@ try {
             <label>Associated Course Track
               <select name="course_id" required>
                 <?php foreach ($courses as $c): ?>
-                  <option value="<?= (int)$c['id'] ?>"><?= h($c['code']) ?> — <?= h($c['title']) ?></option>
+                  <option value="<?= (int)$c['id'] ?>"><?= h($c['code']) ?> - <?= h($c['title']) ?></option>
                 <?php endforeach; ?>
               </select>
             </label>
@@ -195,7 +195,7 @@ try {
       <div class="modal-body">
         <label>Course Track
           <select name="course_id" id="ebCourse">
-            <?php foreach ($courses as $c): ?><option value="<?= (int)$c['id'] ?>"><?= h($c['code']) ?> — <?= h($c['title']) ?></option><?php endforeach; ?>
+            <?php foreach ($courses as $c): ?><option value="<?= (int)$c['id'] ?>"><?= h($c['code']) ?> - <?= h($c['title']) ?></option><?php endforeach; ?>
           </select>
         </label>
         <label>Batch Code *<input type="text" name="code" id="ebCode" required></label>

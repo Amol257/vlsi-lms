@@ -62,7 +62,7 @@ if ($chunk_index + 1 < $total_chunks) {
     ]);
 }
 
-// All chunks received — assemble final video file
+// All chunks received: assemble final video file
 $title        = trim($_POST['title'] ?? '');
 $program_id   = (int)($_POST['program_id'] ?? 1);
 $batch_id     = !empty($_POST['batch_id']) ? (int)$_POST['batch_id'] : null;

@@ -309,7 +309,7 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
           <select name="batch_id" id="addBatch" class="input" style="width:100%; margin-top:4px;">
             <option value="">All Batches in Program</option>
             <?php foreach ($batches as $b): ?>
-              <option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option>
+              <option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> - <?= h($b['name']) ?></option>
             <?php endforeach; ?>
           </select>
         </label>

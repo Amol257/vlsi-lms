@@ -221,7 +221,7 @@ try {
             <label>Batch (Optional)
               <select name="batch_id">
                 <option value="">All Batches</option>
-                <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option><?php endforeach; ?>
+                <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> - <?= h($b['name']) ?></option><?php endforeach; ?>
               </select>
             </label>
             <label>Type
@@ -264,7 +264,7 @@ try {
             <label>Batch (Optional)
               <select id="tMp4Batch">
                 <option value="">All Batches in Program</option>
-                <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option><?php endforeach; ?>
+                <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> - <?= h($b['name']) ?></option><?php endforeach; ?>
               </select>
             </label>
           </div>
@@ -318,7 +318,7 @@ try {
               <label>Batch (Optional)
                 <select name="batch_id">
                   <option value="">All Batches in Program</option>
-                  <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option><?php endforeach; ?>
+                  <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> - <?= h($b['name']) ?></option><?php endforeach; ?>
                 </select>
               </label>
               <label style="display:flex;align-items:center;gap:8px;padding-top:24px;">

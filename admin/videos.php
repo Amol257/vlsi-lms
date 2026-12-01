@@ -327,7 +327,7 @@ if ($pdo) {
               <select id="upBatch">
                 <option value="">All Batches in Program</option>
                 <?php foreach ($batches as $b): ?>
-                  <option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option>
+                  <option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> - <?= h($b['name']) ?></option>
                 <?php endforeach; ?>
               </select>
             </label>
@@ -368,7 +368,7 @@ if ($pdo) {
               <label>Batch
                 <select name="batch_id">
                   <option value="">All Batches</option>
-                  <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option><?php endforeach; ?>
+                  <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> - <?= h($b['name']) ?></option><?php endforeach; ?>
                 </select>
               </label>
               <label class="row-gap" style="cursor:pointer;"><input type="checkbox" name="is_trial" value="1"> Free Lecture</label>
@@ -390,7 +390,7 @@ if ($pdo) {
               <label>Batch
                 <select name="batch_id">
                   <option value="">All Batches</option>
-                  <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option><?php endforeach; ?>
+                  <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> - <?= h($b['name']) ?></option><?php endforeach; ?>
                 </select>
               </label>
               <label class="row-gap" style="cursor:pointer;"><input type="checkbox" name="is_trial" value="1"> Free Lecture</label>
@@ -433,7 +433,7 @@ if ($pdo) {
                     </td>
                     <td>
                       <?= h($v['program_title'] ?? 'General') ?>
-                      <div class="small muted"><?= !empty($v['batch_name']) ? h($v['batch_code'] . ' — ' . $v['batch_name']) : 'All Batches' ?></div>
+                      <div class="small muted"><?= !empty($v['batch_name']) ? h($v['batch_code'] . ' - ' . $v['batch_name']) : 'All Batches' ?></div>
                     </td>
                     <td>
                       <span class="badge badge-grey"><?= strtoupper($v['video_format'] ?? 'hls') ?></span>
@@ -512,7 +512,7 @@ if ($pdo) {
           <label>Batch</label>
           <select name="batch_id" id="editVidBatch">
             <option value="">All Batches in Program</option>
-            <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> — <?= h($b['name']) ?></option><?php endforeach; ?>
+            <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> - <?= h($b['name']) ?></option><?php endforeach; ?>
           </select>
         </div>
         <div class="form-row"><label>Description</label><textarea name="description" id="editVidDesc" rows="3"></textarea></div>

@@ -2,7 +2,7 @@
 /* Hallmark · critique · replaced literal hex colors, transition:all, uppercase tracked table headers, off-grid spacing, and low-contrast teal with WCAG AA semantic tokens, strict 4px grid, concentric radii, and instant focus rings */
 
 :root {
-  /* Semantic Surfaces (Apple HIG tinted light neutrals — never pure #fff/#000) */
+  /* Semantic Surfaces (Apple HIG tinted light neutrals, never pure #fff/#000) */
   --bg: #f4f5f7;
   --surface: #f9fafb;
   --surface-elevated: #fcfcfd;
@@ -19,7 +19,7 @@
   --line: rgba(29, 29, 31, 0.09);
   --line-strong: rgba(29, 29, 31, 0.16);
 
-  /* Brand Accent (VLSI Insights Silicon Teal — 5.1:1 contrast on light surface) */
+  /* Brand Accent (VLSI Insights Silicon Teal, 5.1:1 contrast on light surface) */
   --brand: #007a61;
   --primary: #007a61;
   --brand-accent: #009476;

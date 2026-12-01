@@ -124,7 +124,7 @@ $notice = $_GET['notice'] ?? '';
                       <b><?= h($v['title']) ?></b>
                       <?php if (!empty($v['is_trial'])): ?><span class="badge badge-blue" style="font-size:10px;margin-left:4px;">Free</span><?php endif; ?>
                     </td>
-                    <td><?= h($v['program_title'] ?? 'Program') ?><div class="small muted"><?= !empty($v['batch_name']) ? h($v['batch_code'] . ' — ' . $v['batch_name']) : 'All Batches' ?></div></td>
+                    <td><?= h($v['program_title'] ?? 'Program') ?><div class="small muted"><?= !empty($v['batch_name']) ? h($v['batch_code'] . ' - ' . $v['batch_name']) : 'All Batches' ?></div></td>
                     <td><span class="badge badge-grey"><?= strtoupper($v['video_format'] ?? 'hls') ?></span></td>
                     <td><span class="badge <?= $bCls ?>"><?= ucfirst($v['status']) ?></span></td>
                     <td class="right small muted"><?= h(substr($v['created_at'], 0, 10)) ?></td>
