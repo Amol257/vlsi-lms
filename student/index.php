@@ -14,8 +14,8 @@ $enrolled_programs = [];
 $free_lectures = [];
 $announcements = [];
 
+// 1. Fetch real active or recently expired enrollments
 try {
-    // 1. Fetch real active or recently expired enrollments
     $enr_stmt = $pdo->prepare("SELECT e.*, p.title as program_title, p.slug as program_slug, p.description as program_desc,
         (SELECT COUNT(*) FROM videos v WHERE v.program_id = p.id AND v.status = 'approved') as approved_videos_count
         FROM enrollments e
@@ -24,32 +24,53 @@ try {
         ORDER BY e.created_at DESC");
     $enr_stmt->execute([$student['id']]);
     $enrolled_programs = $enr_stmt->fetchAll();
+} catch (PDOException $e) {
+    error_log("Student enrollments fetch error: " . $e->getMessage());
+}
 
-    // 2. Fetch most recent unfinished video from video_progress
+// 2. Fetch most recent unfinished video from video_progress
+try {
     $prog_stmt = $pdo->prepare("SELECT vp.*, v.title as video_title, v.duration_sec, p.title as program_title
         FROM video_progress vp
         JOIN videos v ON vp.video_id = v.id
-        JOIN programs p ON v.program_id = p.id
+        LEFT JOIN programs p ON v.program_id = p.id
         WHERE vp.user_id = ? AND vp.completed = 0 AND v.status = 'approved'
         ORDER BY vp.updated_at DESC LIMIT 1");
     $prog_stmt->execute([$student['id']]);
     $continue_video = $prog_stmt->fetch();
+} catch (PDOException $e) {
+    error_log("Student progress fetch error: " . $e->getMessage());
+}
 
-    // 3. Approved Free Preview Lectures (AES-128 HLS)
+// 3. Approved Free Preview Lectures (AES-128 HLS / MP4)
+try {
     $fl_stmt = $pdo->query("SELECT v.id, v.title, v.description, v.duration_sec, p.title AS program_title
         FROM videos v
-        JOIN programs p ON v.program_id = p.id
+        LEFT JOIN programs p ON v.program_id = p.id
         WHERE v.is_trial = 1 AND v.status = 'approved'
         ORDER BY v.sort_order ASC, v.id ASC");
     $free_lectures = $fl_stmt->fetchAll();
+} catch (PDOException $e) {
+    try {
+        $fl_stmt = $pdo->query("SELECT v.id, v.title, v.description, v.duration_sec, p.title AS program_title
+            FROM videos v
+            LEFT JOIN programs p ON v.program_id = p.id
+            WHERE v.is_trial = 1 AND v.status = 'approved'
+            ORDER BY v.id ASC");
+        $free_lectures = $fl_stmt->fetchAll();
+    } catch (PDOException $e2) {
+        error_log("Student free lectures fetch error: " . $e2->getMessage());
+    }
+}
 
-    // 4. Batch-scoped Announcements + personal notifications (prepared statement)
+// 4. Batch-scoped Announcements + personal notifications (prepared statement)
+try {
     $stu_bid = !empty($student['batch_id']) ? (int)$student['batch_id'] : 0;
     $ann_stmt = $pdo->prepare("SELECT title, content AS body, created_at FROM lms_announcements WHERE batch_id IS NULL OR batch_id = ? ORDER BY id DESC LIMIT 5");
     $ann_stmt->execute([$stu_bid]);
     $announcements = $ann_stmt->fetchAll();
 } catch (PDOException $e) {
-    error_log("Student dashboard fetch error: " . $e->getMessage());
+    error_log("Student announcements fetch error: " . $e->getMessage());
 }
 ?>
 <!doctype html>
@@ -61,7 +82,7 @@ try {
 <title>Student Learning Portal - VLSI LMS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="<?= h(lms_asset('/assets/style.css')) ?>">
 </head>
 <body class="role-student">
 <div class="shell">
@@ -214,7 +235,7 @@ try {
     </main>
   </div>
 </div>
-<script src="/assets/app.js"></script>
+<script src="<?= h(lms_asset('/assets/app.js')) ?>"></script>
 <script src="/assets/heartbeat.js"></script>
 </body>
 </html>

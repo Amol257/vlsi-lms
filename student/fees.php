@@ -99,7 +99,7 @@ $preselected_program = (int)($_GET['program'] ?? 0);
 <title>Fee Status &amp; Receipts - VLSI LMS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="<?= h(lms_asset('/assets/style.css')) ?>">
 </head>
 <body class="role-student">
 <div class="shell">
@@ -321,7 +321,7 @@ $preselected_program = (int)($_GET['program'] ?? 0);
   </div>
 </div>
 
-<script src="/assets/app.js"></script>
+<script src="<?= h(lms_asset('/assets/app.js')) ?>"></script>
 <script>
 function setClaimPrice() {
   const sel = document.getElementById('claimProgSelect');

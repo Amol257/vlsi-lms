@@ -22,7 +22,7 @@ if (!$is_confirmed) {
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <title>Sign Out Confirmation - VLSI LMS</title>
-      <link rel="stylesheet" href="/assets/style.css">
+      <link rel="stylesheet" href="<?= h(lms_asset('/assets/style.css')) ?>">
     </head>
     <body class="auth-body">
       <div class="auth-center">

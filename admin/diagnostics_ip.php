@@ -59,7 +59,7 @@ $is_private_sess = lms_is_custom_session_path_active();
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin Diagnostics - VLSI LMS</title>
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="<?= h(lms_asset('/assets/style.css')) ?>">
 </head>
 <body class="role-admin">
 <div class="shell">

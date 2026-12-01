@@ -127,3 +127,11 @@ function lms_audit_log($actor_id, string $action, ?string $entity = null, $entit
         }
     }
 }
+
+// Cache-busting asset URL helper (uses filemtime so CSS/JS updates deploy immediately)
+function lms_asset(string $web_path): string {
+    $clean = '/' . ltrim($web_path, '/');
+    $full = __DIR__ . $clean;
+    $ver = is_file($full) ? (string)@filemtime($full) : '1';
+    return $clean . '?v=' . $ver;
+}

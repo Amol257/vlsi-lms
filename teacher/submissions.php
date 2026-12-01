@@ -51,7 +51,7 @@ if ($pdo) {
 <title>Review Student Submissions - VLSI LMS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="<?= h(lms_asset('/assets/style.css')) ?>">
 </head>
 <body class="role-teacher">
 <div class="shell">
@@ -138,6 +138,6 @@ include __DIR__ . '/../includes/sidebar_teacher.php';
     </main>
   </div>
 </div>
-<script src="/assets/app.js"></script>
+<script src="<?= h(lms_asset('/assets/app.js')) ?>"></script>
 </body>
 </html>

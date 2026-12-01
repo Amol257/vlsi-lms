@@ -215,7 +215,15 @@ $videos = [];
 if ($pdo) {
     try {
         $programs = $pdo->query("SELECT id, title FROM programs ORDER BY id ASC")->fetchAll();
+    } catch (PDOException $e) {
+        error_log("Videos programs load error: " . $e->getMessage());
+    }
+    try {
         $batches = $pdo->query("SELECT id, code, name FROM lms_batches ORDER BY id ASC")->fetchAll();
+    } catch (PDOException $e) {
+        error_log("Videos batches load error: " . $e->getMessage());
+    }
+    try {
         $stmt = $pdo->query("SELECT v.*, p.title as program_title, b.name as batch_name, b.code as batch_code, u.name as uploader_name 
             FROM videos v 
             LEFT JOIN programs p ON v.program_id = p.id 
@@ -224,7 +232,18 @@ if ($pdo) {
             ORDER BY FIELD(v.status, 'pending', 'approved', 'draft', 'rejected'), v.sort_order ASC, v.id DESC");
         $videos = $stmt->fetchAll();
     } catch (PDOException $e) {
-        error_log("Videos load error: " . $e->getMessage());
+        error_log("Videos primary load error: " . $e->getMessage());
+        try {
+            $stmt = $pdo->query("SELECT v.*, p.title as program_title, u.name as uploader_name 
+                FROM videos v 
+                LEFT JOIN programs p ON v.program_id = p.id 
+                LEFT JOIN lms_users u ON v.uploaded_by = u.id 
+                ORDER BY v.id DESC");
+            $videos = $stmt->fetchAll();
+        } catch (PDOException $e2) {
+            error_log("Videos fallback load error: " . $e2->getMessage());
+            $error = $error ?: ('Could not load video catalog: ' . $e2->getMessage());
+        }
     }
 }
 ?>
@@ -237,7 +256,7 @@ if ($pdo) {
 <title>Video Library &amp; Upload - VLSI LMS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="<?= h(lms_asset('/assets/style.css')) ?>">
 </head>
 <body class="role-admin">
 <div class="shell">
@@ -544,7 +563,7 @@ if ($pdo) {
   </div>
 </div>
 
-<script src="/assets/app.js"></script>
+<script src="<?= h(lms_asset('/assets/app.js')) ?>"></script>
 <script>
 function setAdminUploadTab(tab) {
   document.getElementById('adminChunkUploadForm').style.display = tab === 'direct' ? 'block' : 'none';

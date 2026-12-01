@@ -116,7 +116,7 @@ if ($access_denied_reason === 'not_enrolled') {
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <title>Subscription Renewal Required - VLSI LMS</title>
-      <link rel="stylesheet" href="/assets/style.css">
+      <link rel="stylesheet" href="<?= h(lms_asset('/assets/style.css')) ?>">
     </head>
     <body class="role-student">
       <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;">
@@ -150,7 +150,7 @@ if (!$video) {
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <title>Video Not Found - VLSI LMS</title>
-      <link rel="stylesheet" href="/assets/style.css">
+      <link rel="stylesheet" href="<?= h(lms_asset('/assets/style.css')) ?>">
     </head>
     <body class="role-student">
       <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;">
@@ -179,7 +179,7 @@ $hidden_pause_sec = (int)lms_config('player.hidden_pause_seconds', 60);
 <title><?= h($video['title']) ?> - VLSI LMS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="<?= h(lms_asset('/assets/style.css')) ?>">
 <script src="/assets/vendor/hls.min.js" integrity="sha384-9v3HcdYrO3D+OPDTjZ40RXocgE4GtXVCd3/mCS62JsM93JXgI1afJVuwjFvsu6ni" crossorigin="anonymous"></script>
 <style>
 .video-stage-wrap {
@@ -431,7 +431,7 @@ html, body {
 </div>
 <?php endif; ?>
 
-<script src="/assets/app.js"></script>
+<script src="<?= h(lms_asset('/assets/app.js')) ?>"></script>
 <script src="/assets/heartbeat.js"></script>
 <script src="/assets/js/anti_piracy.js"></script>
 

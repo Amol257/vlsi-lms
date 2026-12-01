@@ -767,7 +767,8 @@ code {
 .form-row input[type=date],
 .form-row input[type=datetime-local],
 .form-row select,
-.form-row textarea {
+.form-row textarea,
+.input {
   width: 100%;
   min-height: 40px;
   padding: 8px 12px;
@@ -777,10 +778,11 @@ code {
   color: var(--ink);
   background: var(--surface-elevated);
 }
-.form-row textarea { min-height: 80px; resize: vertical; }
+.form-row textarea, textarea.input { min-height: 80px; resize: vertical; }
 .form-row input:focus,
 .form-row select:focus,
-.form-row textarea:focus {
+.form-row textarea:focus,
+.input:focus {
   outline: none;
   border-color: var(--brand);
   box-shadow: 0 0 0 3px var(--brand-ring);
