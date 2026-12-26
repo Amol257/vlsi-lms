@@ -157,6 +157,42 @@ table.line-items td {
   color: #0f172a;
   border-color: #cbd5e1;
 }
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 600px) {
+  body {
+    padding: 16px 10px;
+  }
+  .receipt-card {
+    padding: 20px 16px;
+  }
+  .receipt-header {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .receipt-meta {
+    text-align: left;
+  }
+  .grid-meta {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .actions-bar {
+    justify-content: stretch;
+  }
+  .actions-bar .btn {
+    flex: 1;
+    text-align: center;
+  }
+  table.line-items th,
+  table.line-items td {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+}
 @media print {
   body {
     background: #ffffff;
@@ -213,6 +249,7 @@ table.line-items td {
     </div>
   </div>
 
+  <div class="table-scroll">
   <table class="line-items">
     <thead>
       <tr>
@@ -238,6 +275,7 @@ table.line-items td {
       </tr>
     </tbody>
   </table>
+  </div>
 
   <div class="receipt-footer">
     <p style="margin: 0 0 4px 0;">This is an officially recorded computer generated offline payment receipt.</p>

@@ -169,6 +169,9 @@ if (!$video) {
 $client_ip = get_client_ip();
 $resume_pos = !empty($progress['position_sec']) ? (int)$progress['position_sec'] : 0;
 $hidden_pause_sec = (int)lms_config('player.hidden_pause_seconds', 60);
+$is_student = ($student['role'] === 'student');
+$watch_back_url = $student['role'] === 'admin' ? '/admin/videos.php' : ($student['role'] === 'teacher' ? '/teacher/index.php' : '/student/index.php');
+$watch_back_label = $student['role'] === 'admin' ? 'Back to Video Library' : ($student['role'] === 'teacher' ? 'Back to Dashboard' : 'Back to Dashboard');
 ?>
 <!doctype html>
 <html lang="en">
@@ -283,6 +286,12 @@ $hidden_pause_sec = (int)lms_config('player.hidden_pause_seconds', 60);
   padding-top: 12px;
   max-width: 420px;
 }
+@media (max-width: 640px) {
+  .video-player { max-height: 52vh; }
+  .security-watermark { font-size: 9px; padding: 2px 6px; }
+  .security-blackout-overlay { padding: 18px; }
+  .security-blackout-overlay .sec-title { font-size: 17px; }
+}
 <?php if ($is_embed): ?>
 html, body {
   margin: 0 !important;
@@ -312,7 +321,13 @@ html, body {
 <?php endif; ?>
 </style>
 </head>
-<body class="role-student <?= $is_embed ? 'embed-mode' : '' ?>">
+<body class="role-<?= h($student['role']) ?> <?= $is_embed ? 'embed-mode' : '' ?>">
+@media (max-width: 640px) {
+  .video-player { max-height: 52vh; }
+  .security-watermark { font-size: 9px; padding: 2px 6px; }
+  .security-blackout-overlay { padding: 18px; }
+  .security-blackout-overlay .sec-title { font-size: 17px; }
+}
 <?php if ($is_embed): ?>
   <div class="video-stage-wrap" id="playerContainer">
     <video id="lmsVideo" class="video-player" controls controlsList="nodownload noplaybackrate" disablePictureInPicture oncontextmenu="return false;" playsinline></video>
@@ -338,8 +353,16 @@ html, body {
 <?php else: ?>
 <div class="shell">
   <?php 
-  $active_tab = 'player';
-  include __DIR__ . '/../includes/sidebar_student.php'; 
+  if ($student['role'] === 'admin') {
+      $active_tab = 'videos';
+      include __DIR__ . '/../includes/sidebar_admin.php';
+  } elseif ($student['role'] === 'teacher') {
+      $active_tab = 'lectures';
+      include __DIR__ . '/../includes/sidebar_teacher.php';
+  } else {
+      $active_tab = 'player';
+      include __DIR__ . '/../includes/sidebar_student.php';
+  }
   ?>
 
   <div class="main">
@@ -347,13 +370,17 @@ html, body {
       <button class="icon-btn menu-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
       <h1><?= h($video['title']) ?></h1>
       <div class="top-user">
-        <?php include __DIR__ . '/../includes/topbar_student_bell.php'; ?>
-        <a href="/student/index.php" class="btn btn-sm">Back to Dashboard</a>
+        <?php if ($is_student): ?>
+          <?php include __DIR__ . '/../includes/topbar_student_bell.php'; ?>
+        <?php endif; ?>
+        <a href="<?= h($watch_back_url) ?>" class="btn btn-sm"><?= h($watch_back_label) ?></a>
       </div>
     </header>
 
     <main class="content">
-      <?php include __DIR__ . '/../includes/fee_banner.php'; ?>
+      <?php if ($is_student): ?>
+        <?php include __DIR__ . '/../includes/fee_banner.php'; ?>
+      <?php endif; ?>
       <div class="grid-side align-start">
         <!-- VIDEO PLAYER MAIN CONTAINER -->
         <div>
@@ -432,7 +459,9 @@ html, body {
 <?php endif; ?>
 
 <script src="<?= h(lms_asset('/assets/app.js')) ?>"></script>
+<?php if ($is_student): ?>
 <script src="/assets/heartbeat.js"></script>
+<?php endif; ?>
 <script src="/assets/js/anti_piracy.js"></script>
 
 <script>
@@ -489,7 +518,7 @@ const VideoProvider = {
         this.hlsInstance.destroy();
       }
 
-      this.init(videoEl, refreshUrl, resumeTime);
+      this.init(videoEl, refreshUrl, resumeTime, this.type);
       this.isReloading403 = false;
     } catch (e) {
       this.isReloading403 = false;
@@ -610,13 +639,17 @@ document.getElementById('btnReloadPlayer')?.addEventListener('click', () => {
 // Initialize Player via Provider Interface
 VideoProvider.init(videoEl, playlistUrl, resumeSeconds, videoFormat);
 
+const hiddenPauseSeconds = <?= (int)$hidden_pause_sec ?>;
+const useAntiPiracy = Boolean(window.VLSI_AntiPiracy && !<?= $is_embed ? 'true' : 'false' ?>);
+
 // Initialize Hardened Anti-Piracy and Screen-Capture Defense Engine (bypass window blur pause in embed mode)
-if (window.VLSI_AntiPiracy && !<?= $is_embed ? 'true' : 'false' ?>) {
+if (useAntiPiracy) {
   VLSI_AntiPiracy.init({
     videoId: videoId,
     studentEmail: <?= json_encode($student['email']) ?>,
     clientIp: <?= json_encode($client_ip) ?>,
     csrfToken: csrfToken,
+    hiddenPauseSeconds: hiddenPauseSeconds,
     videoElementId: 'lmsVideo',
     containerElementId: 'playerContainer',
     overlayElementId: 'securityBlackoutOverlay',
@@ -652,8 +685,7 @@ function updateWatermark() {
 setInterval(updateWatermark, 45000);
 updateWatermark();
 
-// Anti-piracy: Tab hidden timer (pause only when tab has been hidden for configured seconds)
-const hiddenPauseSeconds = <?= (int)$hidden_pause_sec ?>;
+// Progress snapshot on tab hide (fallback pause timer only if AntiPiracy module is inactive)
 let hiddenTimer = null;
 
 document.addEventListener('visibilitychange', () => {
@@ -661,7 +693,7 @@ document.addEventListener('visibilitychange', () => {
     // Send latest progress snapshot when tab is hidden
     sendProgress(Math.floor(videoEl.currentTime || 0), Math.floor(videoEl.duration || 0), false);
 
-    if (hiddenPauseSeconds > 0) {
+    if (!useAntiPiracy && hiddenPauseSeconds > 0) {
       hiddenTimer = setTimeout(() => {
         if (!videoEl.paused) {
           videoEl.pause();

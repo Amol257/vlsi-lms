@@ -67,12 +67,15 @@
           body.textContent = n.body;
           item.appendChild(body);
 
-          if (n.link) {
-            const link = document.createElement('a');
-            link.href = n.link;
-            link.className = 'notif-item-link';
-            link.textContent = 'View details \u2192';
-            item.appendChild(link);
+          if (n.link && typeof n.link === 'string') {
+            const safeLink = n.link.trim();
+            if (/^\/(?!\/)/.test(safeLink) || /^https?:\/\//i.test(safeLink)) {
+              const link = document.createElement('a');
+              link.href = safeLink;
+              link.className = 'notif-item-link';
+              link.textContent = 'View details \u2192';
+              item.appendChild(link);
+            }
           }
 
           list.appendChild(item);
@@ -110,9 +113,15 @@
       fd.append('action', 'mark_all_read');
       fd.append('csrf_token', csrfToken);
       fetch('/api/notifications.php', { method: 'POST', body: fd })
-        .then(r => r.json())
+        .then(r => {
+          if (!r.ok) throw new Error('Request failed');
+          return r.json();
+        })
         .then(() => {
           badge.style.display = 'none';
+          loadNotifications();
+        })
+        .catch(() => {
           loadNotifications();
         });
     });

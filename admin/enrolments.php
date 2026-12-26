@@ -206,7 +206,7 @@ if ($pdo) {
       <!-- GRANT NEW ENROLLMENT -->
       <section class="card" style="margin-bottom: 24px;">
         <h2 style="margin-top: 0; font-size: 18px;">Grant Student Program Access</h2>
-        <form method="post" class="form" style="display: grid; grid-template-columns: 2fr 2fr 1fr auto; gap: 14px; align-items: flex-end;">
+        <form method="post" class="form enroll-grant-grid">
           <?= csrf_field() ?>
           <input type="hidden" name="action" value="grant">
 
@@ -371,7 +371,7 @@ if ($pdo) {
       <input type="hidden" name="program_id" id="modalProgramId" value="">
 
       <div class="modal-body">
-        <p style="margin-top:0; font-size:14px; color:var(--text);">
+        <p style="margin-top:0; font-size:14px; color:var(--ink);">
           Extending access for <strong id="modalStudentName"></strong> in <strong id="modalProgramName"></strong>.
         </p>
         <p class="small muted" style="margin-bottom:16px;">

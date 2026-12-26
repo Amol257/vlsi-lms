@@ -163,9 +163,14 @@ include __DIR__ . '/../includes/sidebar_admin.php';
               <?php if (empty($webinars)): ?>
                 <tr><td colspan="5" style="text-align: center; color: var(--muted); padding: 24px;">No webinars scheduled yet.</td></tr>
               <?php else: ?>
+                <?php
+                  $tz = new DateTimeZone('Asia/Kolkata');
+                  $now_ts = (new DateTime('now', $tz))->getTimestamp();
+                ?>
                 <?php foreach ($webinars as $w): ?>
                   <?php
-                    $diff = time() - strtotime($w['starts_at']);
+                    $start_dt = new DateTime($w['starts_at'], $tz);
+                    $diff = $now_ts - $start_dt->getTimestamp();
                     $is_live = ($diff >= -600 && $diff <= 10800);
                   ?>
                   <tr>
@@ -176,7 +181,7 @@ include __DIR__ . '/../includes/sidebar_admin.php';
                       <?php endif; ?>
                     </td>
                     <td>
-                      <code><?= date('M j, Y g:i A', strtotime($w['starts_at'])) ?> IST</code>
+                      <code><?= $start_dt->format('M j, Y g:i A') ?> IST</code>
                     </td>
                     <td>
                       <a href="<?= h($w['meet_url']) ?>" target="_blank" style="color: var(--primary); font-family: monospace; font-size: 13px;">

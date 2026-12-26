@@ -40,6 +40,9 @@ if ($pdo) {
 
 $tz = new DateTimeZone('Asia/Kolkata');
 $now_ts = (new DateTime('now', $tz))->getTimestamp();
+$is_student = ($student['role'] === 'student');
+$role_back_url = $student['role'] === 'admin' ? '/admin/index.php' : ($student['role'] === 'teacher' ? '/teacher/index.php' : '/student/index.php');
+$role_back_label = $student['role'] === 'admin' ? 'Admin Dashboard' : ($student['role'] === 'teacher' ? 'Instructor Dashboard' : 'Return to Classroom');
 ?>
 <!doctype html>
 <html lang="en">
@@ -52,11 +55,19 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="<?= h(lms_asset('/assets/style.css')) ?>">
 </head>
-<body class="role-student">
+<body class="role-<?= h($student['role']) ?>">
 <div class="shell">
   <?php 
-  $active_tab = 'live';
-  include __DIR__ . '/../includes/sidebar_student.php'; 
+  if ($student['role'] === 'admin') {
+      $active_tab = 'live_classes';
+      include __DIR__ . '/../includes/sidebar_admin.php';
+  } elseif ($student['role'] === 'teacher') {
+      $active_tab = 'live';
+      include __DIR__ . '/../includes/sidebar_teacher.php';
+  } else {
+      $active_tab = 'live';
+      include __DIR__ . '/../includes/sidebar_student.php';
+  }
   ?>
 
   <div class="main">
@@ -64,13 +75,17 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
       <button class="icon-btn menu-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
       <h1>Live Class Sessions</h1>
       <div class="top-user" style="display: flex; align-items: center; gap: 12px;">
-        <?php include __DIR__ . '/../includes/topbar_student_bell.php'; ?>
-        <a href="/student/index.php" class="btn btn-sm">Return to Classroom</a>
+        <?php if ($is_student): ?>
+          <?php include __DIR__ . '/../includes/topbar_student_bell.php'; ?>
+        <?php endif; ?>
+        <a href="<?= h($role_back_url) ?>" class="btn btn-sm"><?= h($role_back_label) ?></a>
       </div>
     </header>
 
     <main class="content">
-      <?php include __DIR__ . '/../includes/fee_banner.php'; ?>
+      <?php if ($is_student): ?>
+        <?php include __DIR__ . '/../includes/fee_banner.php'; ?>
+      <?php endif; ?>
 
       <div style="margin-bottom: 24px;">
         <span class="badge badge-blue">Interactive Video Training</span>
@@ -127,7 +142,7 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
                 </div>
               </div>
 
-              <div style="display: flex; flex-direction: column; gap: 8px; min-width: 168px;">
+              <div class="live-card-actions">
                 <?php if ($student['role'] === 'student' && empty($c['has_valid_sub'])): ?>
                   <a href="/student/fees.php?expired=1&program=<?= (int)$c['program_id'] ?>" class="btn btn-danger btn-sm">Renew to Join</a>
                 <?php else: ?>
@@ -150,12 +165,19 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
 </div>
 
 <script src="<?= h(lms_asset('/assets/app.js')) ?>"></script>
+<?php if ($is_student): ?>
 <script src="/assets/heartbeat.js"></script>
+<?php endif; ?>
 <script>
 document.querySelectorAll('.btn-join-class').forEach(btn => {
   btn.addEventListener('click', function() {
     const sessionId = this.dataset.id;
     const alertBox = document.getElementById('joinStatusAlert');
+    const origText = this.textContent.trim();
+    const targetTab = window.open('about:blank', '_blank');
+    if (targetTab) {
+      targetTab.opener = null;
+    }
     this.disabled = true;
     this.textContent = 'Connecting...';
 
@@ -166,21 +188,27 @@ document.querySelectorAll('.btn-join-class').forEach(btn => {
           alertBox.style.display = 'flex';
           alertBox.className = 'alert alert-success';
           alertBox.textContent = 'Launching session: ' + body.title + '...';
-          window.open(body.meet_url, '_blank');
+          if (targetTab) {
+            targetTab.location.href = body.meet_url;
+          } else {
+            window.location.href = body.meet_url;
+          }
         } else {
+          if (targetTab) targetTab.close();
           alertBox.style.display = 'flex';
           alertBox.className = 'alert alert-danger';
           alertBox.textContent = body.error || 'Unable to join session.';
         }
       })
       .catch(() => {
+        if (targetTab) targetTab.close();
         alertBox.style.display = 'flex';
         alertBox.className = 'alert alert-danger';
         alertBox.textContent = 'Network error while attempting to connect to live class.';
       })
       .finally(() => {
         this.disabled = false;
-        this.textContent = 'Join Meeting';
+        this.textContent = origText;
       });
   });
 });

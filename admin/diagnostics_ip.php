@@ -61,10 +61,16 @@ $is_private_sess = lms_is_custom_session_path_active();
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin Diagnostics - VLSI LMS</title>
 <link rel="stylesheet" href="<?= h(lms_asset('/assets/style.css')) ?>">
+<style>
+.diag-wrap { max-width: 860px; width: 100%; margin: 24px auto; padding: 0 16px; }
+.diag-wrap code { word-break: break-all; }
+.diag-wrap .data-table { width: 100%; border-collapse: collapse; }
+.diag-wrap .data-table th, .diag-wrap .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+</style>
 </head>
 <body class="role-admin">
 <div class="shell">
-  <div class="main-body" style="max-width: 860px; margin: 40px auto; padding: 24px;">
+  <div class="diag-wrap">
     <div class="card">
       <div class="card-head">
         <h2>Hostinger Deployment &amp; IP Diagnostics</h2>
@@ -77,7 +83,8 @@ $is_private_sess = lms_is_custom_session_path_active();
 
       <!-- IP Header Diagnostics -->
       <h3 style="margin-top: 24px;">1. Reverse Proxy &amp; IP Headers</h3>
-      <table class="data-table" style="margin-top: 10px;">
+      <div class="table-wrap" style="margin-top: 10px;">
+      <table class="data-table">
         <thead>
           <tr>
             <th>Header / Variable</th>
@@ -97,10 +104,12 @@ $is_private_sess = lms_is_custom_session_path_active();
           </tr>
         </tbody>
       </table>
+      </div>
 
       <!-- Config & Path Diagnostics -->
       <h3 style="margin-top: 32px;">2. Configuration &amp; Storage Paths</h3>
-      <table class="data-table" style="margin-top: 10px;">
+      <div class="table-wrap" style="margin-top: 10px;">
+      <table class="data-table">
         <tbody>
           <tr>
             <td><strong>Document Root (Web Served)</strong></td>
@@ -141,6 +150,7 @@ $is_private_sess = lms_is_custom_session_path_active();
           </tr>
         </tbody>
       </table>
+      </div>
 
       <!-- Candidate Config Search Paths -->
       <div style="margin-top: 20px;">
@@ -157,7 +167,8 @@ $is_private_sess = lms_is_custom_session_path_active();
 
       <!-- Private PHP Session Storage Diagnostics -->
       <h3 style="margin-top: 32px;">3. PHP Session Storage</h3>
-      <table class="data-table" style="margin-top: 10px;">
+      <div class="table-wrap" style="margin-top: 10px;">
+      <table class="data-table">
         <tbody>
           <tr>
             <td><strong>Current Session Save Path</strong></td>
@@ -175,6 +186,7 @@ $is_private_sess = lms_is_custom_session_path_active();
           </tr>
         </tbody>
       </table>
+      </div>
 
       <div style="margin-top: 32px; padding: 16px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;">
         <h4 style="margin: 0 0 8px 0; color: #991b1b;">Auto-Expiry Policy</h4>

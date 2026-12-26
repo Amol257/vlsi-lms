@@ -234,7 +234,7 @@ try {
           </div>
           <div class="grid-2">
             <label>Due Date (Optional)<input type="datetime-local" name="due_at"></label>
-            <label style="display:flex;align-items:center;gap:8px;padding-top:24px;">
+            <label class="checkbox-field">
               <input type="checkbox" name="is_free" value="1">
               <span>Propose as Free Material</span>
             </label>
@@ -272,7 +272,7 @@ try {
             <label>Duration (minutes)
               <input type="number" id="tMp4Duration" value="60" min="1">
             </label>
-            <label style="display:flex;align-items:center;gap:8px;padding-top:24px;cursor:pointer;">
+            <label class="checkbox-field">
               <input type="checkbox" id="tMp4Free" value="1">
               <span>Propose as Free Lecture (Subject to Admin Approval)</span>
             </label>
@@ -321,7 +321,7 @@ try {
                   <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> - <?= h($b['name']) ?></option><?php endforeach; ?>
                 </select>
               </label>
-              <label style="display:flex;align-items:center;gap:8px;padding-top:24px;">
+              <label class="checkbox-field">
                 <input type="checkbox" name="is_trial" value="1">
                 <span>Propose as Free Lecture</span>
               </label>
@@ -374,6 +374,8 @@ function setMode(mode) {
   mp4Form.style.display = mode === 'mp4' ? 'block' : 'none';
   resForm.style.display = mode === 'resource' ? 'block' : 'none';
   legacyForm.style.display = (mode === 'hls' || mode === 'external') ? 'block' : 'none';
+  hlsDiv.querySelectorAll('input, select, textarea').forEach(el => { el.disabled = (mode !== 'hls'); });
+  extDiv.querySelectorAll('input, select, textarea').forEach(el => { el.disabled = (mode !== 'external'); });
   if (mode === 'hls' || mode === 'external') {
     document.getElementById('uploadTypeInput').value = mode;
     hlsDiv.style.display = mode === 'hls' ? 'block' : 'none';
@@ -383,6 +385,7 @@ function setMode(mode) {
     else urlInput.removeAttribute('required');
   }
 }
+setMode('mp4');
 
 document.getElementById('teacherChunkForm')?.addEventListener('submit', async function(e) {
   e.preventDefault();

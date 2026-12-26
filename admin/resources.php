@@ -171,7 +171,7 @@ if ($pdo) {
           </div>
           <div class="grid-2">
             <label>Due Date (Optional - for Assignments/Labs)<input type="datetime-local" name="due_at"></label>
-            <label style="display:flex;align-items:center;gap:8px;padding-top:24px;cursor:pointer;">
+            <label class="checkbox-field">
               <input type="checkbox" name="is_free" value="1">
               <span><strong>Free Material</strong> (Open to all students without subscription)</span>
             </label>

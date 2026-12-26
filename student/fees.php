@@ -96,6 +96,7 @@ $preselected_program = (int)($_GET['program'] ?? 0);
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="<?= h(csrf_token()) ?>">
 <title>Fee Status &amp; Receipts - VLSI LMS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -322,6 +323,7 @@ $preselected_program = (int)($_GET['program'] ?? 0);
 </div>
 
 <script src="<?= h(lms_asset('/assets/app.js')) ?>"></script>
+<script src="/assets/heartbeat.js"></script>
 <script>
 function setClaimPrice() {
   const sel = document.getElementById('claimProgSelect');

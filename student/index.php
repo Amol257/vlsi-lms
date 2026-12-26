@@ -94,12 +94,12 @@ try {
   <div class="main">
     <header class="topbar">
       <button class="icon-btn menu-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
-      <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-        <div>
+      <div class="topbar-welcome">
+        <div class="topbar-welcome-title">
           <h1 style="margin: 0; font-size: 20px;">Welcome back, <?= h($student['name']) ?></h1>
           <span class="small muted">Student Portal</span>
         </div>
-        <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="topbar-welcome-actions">
           <?php include __DIR__ . '/../includes/topbar_student_bell.php'; ?>
           <?php if (!empty($enrolled_programs)): ?>
             <span class="badge badge-green">Enrolled Student</span>
@@ -124,7 +124,7 @@ try {
           <div style="max-width: 600px;">
             <div class="resume-eyebrow">Continue Watching</div>
             <h2><?= h($continue_video['video_title']) ?></h2>
-            <p class="resume-meta" style="margin:0;"><?= h($continue_video['program_title']) ?> &middot; Resume at <?= gmdate("i:s", $pos) ?></p>
+            <p class="resume-meta" style="margin:0;"><?= h($continue_video['program_title']) ?> &middot; Resume at <?= $pos >= 3600 ? gmdate("G:i:s", $pos) : gmdate("i:s", $pos) ?></p>
           </div>
           <div style="min-width: 200px;">
             <div class="small" style="color:var(--side-ink);">Watched <?= $pct ?>%</div>

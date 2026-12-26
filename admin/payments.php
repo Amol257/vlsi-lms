@@ -394,8 +394,9 @@ $payments = $stmt->fetchAll();
               <option value="cash" <?= $filter_method === 'cash' ? 'selected' : '' ?>>Cash</option>
               <option value="other" <?= $filter_method === 'other' ? 'selected' : '' ?>>Other</option>
             </select>
+            <button type="submit" class="btn btn-sm">Filter</button>
             <?php if (!empty($search) || $filter_program > 0 || !empty($filter_method)): ?>
-              <a href="payments.php" class="btn btn-sm" style="display: inline-flex; align-items: center;">Clear Filters</a>
+              <a href="payments.php" class="btn btn-sm btn-outline" style="display: inline-flex; align-items: center;">Clear Filters</a>
             <?php endif; ?>
           </form>
         </div>

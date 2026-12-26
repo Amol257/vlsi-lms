@@ -60,11 +60,13 @@ if ($pdo) {
             </div>
           <?php else: ?>
             <?php
+              $tz = new DateTimeZone('Asia/Kolkata');
+              $now_time = (new DateTime('now', $tz))->getTimestamp();
               $selected_webinar_id = 0;
               $min_upcoming_diff = PHP_INT_MAX;
-              $now_time = time();
               foreach ($webinars as $w) {
-                  $diff = strtotime($w['starts_at']) - $now_time;
+                  $w_ts = (new DateTime($w['starts_at'], $tz))->getTimestamp();
+                  $diff = $w_ts - $now_time;
                   if ($diff >= -600 && $diff < $min_upcoming_diff) {
                       $min_upcoming_diff = $diff;
                       $selected_webinar_id = (int)$w['id'];
@@ -80,9 +82,10 @@ if ($pdo) {
                 <select id="webinarSelect">
                   <?php foreach ($webinars as $w): ?>
                     <?php
-                      $starts_time = strtotime($w['starts_at']);
-                      $formatted_date = date('D, M j, Y \a\t g:i A', $starts_time) . ' IST';
-                      $diff = time() - $starts_time;
+                      $start_dt = new DateTime($w['starts_at'], $tz);
+                      $starts_time = $start_dt->getTimestamp();
+                      $formatted_date = $start_dt->format('D, M j, Y \a\t g:i A') . ' IST';
+                      $diff = $now_time - $starts_time;
                       $status_tag = ($diff >= -600 && $diff <= 10800) ? ' [LIVE NOW]' : (($diff < -600) ? ' [Upcoming]' : ' [Past]');
                     ?>
                     <option value="<?= (int)$w['id'] ?>" <?= ((int)$w['id'] === $selected_webinar_id) ? 'selected' : '' ?>>

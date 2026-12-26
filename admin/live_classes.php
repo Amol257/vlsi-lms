@@ -63,6 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
         $title = trim($_POST['title'] ?? '');
         $description = trim($_POST['description'] ?? '');
         $program_id = (int)($_POST['program_id'] ?? 0);
+        $batch_id = !empty($_POST['batch_id']) ? (int)$_POST['batch_id'] : null;
         $starts_at = trim($_POST['starts_at'] ?? '');
         $duration_min = (int)($_POST['duration_min'] ?? 180);
         $meet_url = trim($_POST['meet_url'] ?? '');
@@ -77,12 +78,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
         } else {
             try {
                 $stmt = $pdo->prepare("UPDATE live_sessions 
-                    SET title = ?, description = ?, program_id = ?, starts_at = ?, duration_min = ?, meet_url = ?, classroom_url = ? 
+                    SET title = ?, description = ?, program_id = ?, batch_id = ?, starts_at = ?, duration_min = ?, meet_url = ?, classroom_url = ? 
                     WHERE id = ? AND type = 'class'");
                 $stmt->execute([
                     $title,
                     $description ?: null,
                     $program_id,
+                    $batch_id,
                     $starts_at,
                     $duration_min,
                     $meet_url,
@@ -93,6 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
                 lms_audit_log($admin['id'], 'edit_live_class', 'live_sessions', $class_id, [
                     'title' => $title,
                     'program_id' => $program_id,
+                    'batch_id' => $batch_id,
                     'starts_at' => $starts_at
                 ]);
                 $notice = 'Live class session updated successfully.';
@@ -246,6 +249,7 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
                         data-title="<?= h($c['title']) ?>"
                         data-desc="<?= h($c['description'] ?? '') ?>"
                         data-program="<?= (int)$c['program_id'] ?>"
+                        data-batch="<?= (int)($c['batch_id'] ?? 0) ?>"
                         data-starts="<?= date('Y-m-d\TH:i', strtotime($c['starts_at'])) ?>"
                         data-dur="<?= (int)$c['duration_min'] ?>"
                         data-meet="<?= h($c['meet_url']) ?>"
@@ -256,6 +260,7 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
                         data-title="<?= h($c['title']) ?> (Copy)"
                         data-desc="<?= h($c['description'] ?? '') ?>"
                         data-program="<?= (int)$c['program_id'] ?>"
+                        data-batch="<?= (int)($c['batch_id'] ?? 0) ?>"
                         data-starts="<?= date('Y-m-d\TH:i', strtotime($c['starts_at']) + 86400 * 7) ?>"
                         data-dur="<?= (int)$c['duration_min'] ?>"
                         data-meet="<?= h($c['meet_url']) ?>"
@@ -375,6 +380,15 @@ $now_ts = (new DateTime('now', $tz))->getTimestamp();
           </select>
         </label>
 
+        <label>Cohort Batch (Optional)
+          <select name="batch_id" id="editBatch" class="input" style="width:100%; margin-top:4px;">
+            <option value="">All Batches in Program</option>
+            <?php foreach ($batches as $b): ?>
+              <option value="<?= (int)$b['id'] ?>"><?= h($b['code']) ?> - <?= h($b['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+
         <div class="grid-2">
           <label>Scheduled Start Time (IST) *
             <input type="datetime-local" name="starts_at" id="editStartsAt" required class="input" style="width:100%; margin-top:4px;">
@@ -418,6 +432,7 @@ document.getElementById('btnOpenAddModal')?.addEventListener('click', () => {
   document.getElementById('addClassModalTitle').textContent = 'Schedule Live Class';
   document.getElementById('addTitle').value = '';
   document.getElementById('addProgram').value = '';
+  document.getElementById('addBatch').value = '';
   document.getElementById('addStartsAt').value = '';
   document.getElementById('addDuration').value = '180';
   document.getElementById('addMeet').value = '';
@@ -433,6 +448,7 @@ document.querySelectorAll('.btn-dup-class').forEach(btn => {
     document.getElementById('addClassModalTitle').textContent = 'Duplicate Live Class';
     document.getElementById('addTitle').value = btn.dataset.title;
     document.getElementById('addProgram').value = btn.dataset.program;
+    document.getElementById('addBatch').value = btn.dataset.batch && btn.dataset.batch !== '0' ? btn.dataset.batch : '';
     document.getElementById('addStartsAt').value = btn.dataset.starts;
     document.getElementById('addDuration').value = btn.dataset.dur;
     document.getElementById('addMeet').value = btn.dataset.meet;
@@ -448,6 +464,7 @@ document.querySelectorAll('.btn-edit-class').forEach(btn => {
     document.getElementById('editClassId').value = btn.dataset.id;
     document.getElementById('editTitle').value = btn.dataset.title;
     document.getElementById('editProgram').value = btn.dataset.program;
+    document.getElementById('editBatch').value = btn.dataset.batch && btn.dataset.batch !== '0' ? btn.dataset.batch : '';
     document.getElementById('editStartsAt').value = btn.dataset.starts;
     document.getElementById('editDuration').value = btn.dataset.dur;
     document.getElementById('editMeet').value = btn.dataset.meet;

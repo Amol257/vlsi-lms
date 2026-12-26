@@ -336,7 +336,7 @@ if ($pdo) {
             <label>Duration (minutes)
               <input type="number" id="upDuration" value="60" min="1">
             </label>
-            <label style="display:flex;align-items:center;gap:8px;padding-top:24px;cursor:pointer;">
+            <label class="checkbox-field">
               <input type="checkbox" id="upIsTrial" value="1">
               <span><strong>Free Lecture</strong> (Visible to normal students without subscription)</span>
             </label>

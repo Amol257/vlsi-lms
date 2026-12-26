@@ -65,6 +65,15 @@ $site_url = lms_config('app.site_url', 'https://learn.vlsiinsights.com');
   </div>
 
   <div class="auth-card">
+    <div class="auth-mobile-brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="2"/>
+          <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>
+        </svg>
+      </span>
+      <b>VLSI Learning Portal</b>
+    </div>
     <h1>Sign in</h1>
     <p class="muted">Enter your registered account credentials below.</p>
 
