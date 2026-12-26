@@ -7,11 +7,12 @@
 require_once __DIR__ . '/../db.php';
 $admin = require_role(['admin']);
 
-// 1. Automatic Expiry Guard: return 404 once app.trusted_proxies is saved or expires_at passes
+// 1. Fail-Closed Guard: require explicit diagnostics.enabled === true AND non-expired
+$diag_enabled = (lms_config('diagnostics.enabled', false) === true);
 $trusted_proxies = lms_config('app.trusted_proxies', []);
 $diag_expires = lms_config('diagnostics.expires_at');
 
-$is_expired = false;
+$is_expired = !$diag_enabled;
 if (!empty($trusted_proxies)) {
     $is_expired = true;
 }

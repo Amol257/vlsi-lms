@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (empty($title)) {
             $error = 'Lecture title is required.';
-        } elseif (empty($package_name) || !is_dir($incoming_dir . '/' . $package_name)) {
+        } elseif (empty($package_name) || basename($package_name) !== $package_name || !in_array($package_name, $incoming_packages, true) || !is_dir($incoming_dir . '/' . $package_name)) {
             $error = 'Please select a valid HLS package located in media/incoming/.';
         } else {
             $pkg_dir = $incoming_dir . '/' . $package_name;
