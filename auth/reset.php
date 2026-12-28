@@ -36,10 +36,10 @@ $supabase_anon_key = lms_config('supabase.anon_key');
 
     <form class="form" id="resetForm">
       <label>New Password
-        <input type="password" id="newPass" name="new_password" required minlength="8" placeholder="At least 8 characters" autofocus>
+        <input type="password" id="newPass" name="new_password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters" autofocus>
       </label>
       <label>Confirm New Password
-        <input type="password" id="confirmPass" name="confirm_password" required minlength="8" placeholder="Re-enter new password">
+        <input type="password" id="confirmPass" name="confirm_password" autocomplete="new-password" required minlength="8" placeholder="Re-enter new password">
       </label>
       <button class="btn btn-primary btn-block" type="submit" id="saveBtn">Update Password</button>
     </form>
@@ -49,7 +49,7 @@ $supabase_anon_key = lms_config('supabase.anon_key');
       <a href="/login.php" class="btn btn-outline btn-block">Back to Sign In</a>
     </div>
 
-    <p class="auth-alt"><a href="/login.php">Back to Sign in</a></p>
+    <p class="auth-alt" id="backToLoginAlt"><a href="/login.php">Back to Sign in</a></p>
   </div>
 </div>
 
@@ -89,6 +89,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!window.location.hash.includes('access_token')) {
       document.getElementById('resetForm').style.display = 'none';
       document.getElementById('expiredBox').style.display = 'block';
+      const altLink = document.getElementById('backToLoginAlt');
+      if (altLink) altLink.style.display = 'none';
     }
   }
 });

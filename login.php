@@ -108,14 +108,14 @@ $site_url = lms_config('app.site_url', 'https://learn.vlsiinsights.com');
     <form class="form" id="loginForm">
       <input type="hidden" id="csrfToken" name="csrf_token" value="<?= h(csrf_token()) ?>">
       <label>Email
-        <input type="email" id="emailInput" name="email" placeholder="name@domain.com" required autofocus>
+        <input type="email" id="emailInput" name="email" autocomplete="email" placeholder="name@domain.com" required autofocus>
       </label>
       <label>
         <div class="row-between">
           <span>Password</span>
           <a href="#" id="toggleForgot" class="small">Forgot password?</a>
         </div>
-        <input type="password" id="passInput" name="password" placeholder="Enter your password" required>
+        <input type="password" id="passInput" name="password" autocomplete="current-password" placeholder="Enter your password" required>
       </label>
       <button class="btn btn-primary btn-block" type="submit" id="submitBtn">Sign in</button>
     </form>

@@ -82,13 +82,13 @@ $site_url = lms_config('app.site_url', 'https://learn.vlsiinsights.com');
     <form class="form" id="registerForm">
       <input type="hidden" id="csrfToken" name="csrf_token" value="<?= h(csrf_token()) ?>">
       <label>Full Name
-        <input type="text" id="nameInput" name="name" required placeholder="e.g. Rahul Sharma" autofocus>
+        <input type="text" id="nameInput" name="name" autocomplete="name" required placeholder="e.g. Rahul Sharma" autofocus>
       </label>
       <label>Email Address
-        <input type="email" id="emailInput" name="email" required placeholder="name@domain.com">
+        <input type="email" id="emailInput" name="email" autocomplete="email" required placeholder="name@domain.com">
       </label>
       <label>Choose Password
-        <input type="password" id="passInput" name="password" required placeholder="At least 6 characters">
+        <input type="password" id="passInput" name="password" autocomplete="new-password" required placeholder="At least 6 characters">
       </label>
       <button class="btn btn-primary btn-block" type="submit" id="submitBtn">Register Account</button>
     </form>

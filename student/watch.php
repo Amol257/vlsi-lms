@@ -15,46 +15,101 @@ $playlist_url = '';
 $all_videos = [];
 
 if ($pdo && $video_id <= 0) {
-    try {
-        if ($requested_program > 0) {
-            $stu_batch = !empty($student['batch_id']) ? (int)$student['batch_id'] : 0;
+    $stu_batch = !empty($student['batch_id']) ? (int)$student['batch_id'] : 0;
+
+    if ($requested_program > 0) {
+        $prog_cands = [];
+        try {
             $p_stmt = $pdo->prepare("SELECT id FROM videos WHERE program_id = ? AND status = 'approved' AND (batch_id IS NULL OR batch_id = ? OR ? = 0) ORDER BY sort_order ASC, id ASC");
             $p_stmt->execute([$requested_program, $stu_batch, $stu_batch]);
-            foreach ($p_stmt->fetchAll(PDO::FETCH_COLUMN) as $cand_id) {
-                $cand_acc = lms_check_video_access($student, (int)$cand_id, $pdo);
-                if ($cand_acc['allowed']) {
-                    $video_id = (int)$cand_id;
-                    break;
-                }
+            $prog_cands = $p_stmt->fetchAll(PDO::FETCH_COLUMN);
+        } catch (PDOException $e) {
+            try {
+                $p_stmt = $pdo->prepare("SELECT id FROM videos WHERE program_id = ? AND status = 'approved' ORDER BY id ASC");
+                $p_stmt->execute([$requested_program]);
+                $prog_cands = $p_stmt->fetchAll(PDO::FETCH_COLUMN);
+            } catch (PDOException $e2) {}
+        }
+        foreach ($prog_cands as $cand_id) {
+            $cand_acc = lms_check_video_access($student, (int)$cand_id, $pdo);
+            if ($cand_acc['allowed']) {
+                $video_id = (int)$cand_id;
+                break;
             }
         }
-        if ($video_id <= 0) {
+    }
+
+    if ($video_id <= 0) {
+        try {
             $recent_stmt = $pdo->prepare("SELECT vp.video_id 
                 FROM video_progress vp
                 JOIN videos v ON vp.video_id = v.id
                 WHERE vp.user_id = ? AND v.status = 'approved'
                 ORDER BY vp.updated_at DESC");
             $recent_stmt->execute([$student['id']]);
-            $candidates = $recent_stmt->fetchAll(PDO::FETCH_COLUMN);
-            foreach ($candidates as $cand_id) {
+            foreach ($recent_stmt->fetchAll(PDO::FETCH_COLUMN) as $cand_id) {
                 $cand_acc = lms_check_video_access($student, (int)$cand_id, $pdo);
                 if ($cand_acc['allowed']) {
                     $video_id = (int)$cand_id;
                     break;
                 }
             }
-        }
+        } catch (PDOException $e) {}
+    }
 
-        if ($video_id <= 0) {
+    if ($video_id <= 0 && $student['role'] === 'student') {
+        $enr_cands = [];
+        try {
+            $e_stmt = $pdo->prepare("SELECT v.id
+                FROM videos v
+                JOIN enrollments e ON e.program_id = v.program_id
+                WHERE e.user_id = ? AND e.status = 'active' AND v.status = 'approved'
+                ORDER BY v.sort_order ASC, v.id ASC");
+            $e_stmt->execute([$student['id']]);
+            $enr_cands = $e_stmt->fetchAll(PDO::FETCH_COLUMN);
+        } catch (PDOException $e) {
+            try {
+                $e_stmt = $pdo->prepare("SELECT v.id
+                    FROM videos v
+                    JOIN enrollments e ON e.program_id = v.program_id
+                    WHERE e.user_id = ? AND e.status = 'active' AND v.status = 'approved'
+                    ORDER BY v.id ASC");
+                $e_stmt->execute([$student['id']]);
+                $enr_cands = $e_stmt->fetchAll(PDO::FETCH_COLUMN);
+            } catch (PDOException $e2) {}
+        }
+        foreach ($enr_cands as $cand_id) {
+            $cand_acc = lms_check_video_access($student, (int)$cand_id, $pdo);
+            if ($cand_acc['allowed']) {
+                $video_id = (int)$cand_id;
+                break;
+            }
+        }
+    }
+
+    if ($video_id <= 0) {
+        try {
             $trial_stmt = $pdo->query("SELECT id FROM videos WHERE status = 'approved' AND is_trial = 1 ORDER BY sort_order ASC, id ASC LIMIT 1");
             $video_id = (int)$trial_stmt->fetchColumn();
+        } catch (PDOException $e) {
+            try {
+                $trial_stmt = $pdo->query("SELECT id FROM videos WHERE status = 'approved' AND is_trial = 1 ORDER BY id ASC LIMIT 1");
+                $video_id = (int)$trial_stmt->fetchColumn();
+            } catch (PDOException $e2) {}
         }
+    }
 
-        if ($video_id <= 0 && ($student['role'] === 'admin' || $student['role'] === 'teacher')) {
+    if ($video_id <= 0 && ($student['role'] === 'admin' || $student['role'] === 'teacher')) {
+        try {
             $any_stmt = $pdo->query("SELECT id FROM videos WHERE status = 'approved' ORDER BY sort_order ASC, id ASC LIMIT 1");
             $video_id = (int)$any_stmt->fetchColumn();
+        } catch (PDOException $e) {
+            try {
+                $any_stmt = $pdo->query("SELECT id FROM videos WHERE status = 'approved' ORDER BY id ASC LIMIT 1");
+                $video_id = (int)$any_stmt->fetchColumn();
+            } catch (PDOException $e2) {}
         }
-    } catch (PDOException $e) {}
+    }
 }
 
 $access_denied_reason = '';
@@ -86,13 +141,26 @@ if ($pdo && $video_id > 0) {
             // Curriculum sidebar: Enrolled users see all approved videos for their batch/program; non-enrolled see only free lectures
             if ($is_enrolled) {
                 $stu_batch = !empty($student['batch_id']) ? (int)$student['batch_id'] : 0;
-                $list_stmt = $pdo->prepare("SELECT id, title, duration_sec, is_trial FROM videos WHERE program_id = ? AND status = 'approved' AND (batch_id IS NULL OR batch_id = ? OR ? = 0) ORDER BY sort_order ASC, id ASC");
-                $list_stmt->execute([$video['program_id'], $stu_batch, $stu_batch]);
+                try {
+                    $list_stmt = $pdo->prepare("SELECT id, title, duration_sec, is_trial FROM videos WHERE program_id = ? AND status = 'approved' AND (batch_id IS NULL OR batch_id = ? OR ? = 0) ORDER BY sort_order ASC, id ASC");
+                    $list_stmt->execute([$video['program_id'], $stu_batch, $stu_batch]);
+                    $all_videos = $list_stmt->fetchAll();
+                } catch (PDOException $e) {
+                    $list_stmt = $pdo->prepare("SELECT id, title, duration_sec, is_trial FROM videos WHERE program_id = ? AND status = 'approved' ORDER BY id ASC");
+                    $list_stmt->execute([$video['program_id']]);
+                    $all_videos = $list_stmt->fetchAll();
+                }
             } else {
-                $list_stmt = $pdo->prepare("SELECT id, title, duration_sec, is_trial FROM videos WHERE program_id = ? AND status = 'approved' AND is_trial = 1 ORDER BY sort_order ASC, id ASC");
-                $list_stmt->execute([$video['program_id']]);
+                try {
+                    $list_stmt = $pdo->prepare("SELECT id, title, duration_sec, is_trial FROM videos WHERE program_id = ? AND status = 'approved' AND is_trial = 1 ORDER BY sort_order ASC, id ASC");
+                    $list_stmt->execute([$video['program_id']]);
+                    $all_videos = $list_stmt->fetchAll();
+                } catch (PDOException $e) {
+                    $list_stmt = $pdo->prepare("SELECT id, title, duration_sec, is_trial FROM videos WHERE program_id = ? AND status = 'approved' AND is_trial = 1 ORDER BY id ASC");
+                    $list_stmt->execute([$video['program_id']]);
+                    $all_videos = $list_stmt->fetchAll();
+                }
             }
-            $all_videos = $list_stmt->fetchAll();
 
             $video_format = $video['video_format'] ?? 'hls';
             $playlist_url = ($video_format === 'mp4')
@@ -322,12 +390,6 @@ html, body {
 </style>
 </head>
 <body class="role-<?= h($student['role']) ?> <?= $is_embed ? 'embed-mode' : '' ?>">
-@media (max-width: 640px) {
-  .video-player { max-height: 52vh; }
-  .security-watermark { font-size: 9px; padding: 2px 6px; }
-  .security-blackout-overlay { padding: 18px; }
-  .security-blackout-overlay .sec-title { font-size: 17px; }
-}
 <?php if ($is_embed): ?>
   <div class="video-stage-wrap" id="playerContainer">
     <video id="lmsVideo" class="video-player" controls controlsList="nodownload noplaybackrate" disablePictureInPicture oncontextmenu="return false;" playsinline></video>
