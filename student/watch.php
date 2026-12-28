@@ -504,7 +504,7 @@ html, body {
                     <span class="lt">
                       <b><?= h($item['title']) ?></b>
                       <?php if (!empty($item['is_trial'])): ?>
-                        <span class="badge badge-blue" style="font-size: 10px; padding: 1px 5px;">Free Preview</span>
+                        <span class="badge badge-blue" style="font-size: 11px; padding: 3px 8px; align-self: flex-start; line-height: 1.2;">Free Preview</span>
                       <?php endif; ?>
                     </span>
                     <span class="lm"><?= round(((int)$item['duration_sec']) / 60) ?>m</span>
